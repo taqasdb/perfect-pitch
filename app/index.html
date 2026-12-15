@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Perfect Pitch Trainer</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen">
+  <div class="top">
+    <div>
+      <h1>Perfect Pitch Trainer</h1>
+      <p class="sub">Luyện tai nghe nhạc</p>
+    </div>
+    <button class="ghost" id="openSettings">Cài đặt</button>
+  </div>
+  <div class="card quick" id="quick"></div>
+  <div class="tip">Chọn nhạc cụ và nốt tham chiếu, rồi chọn level và chặng: bắt đầu từ 3 nốt, tăng dần đến cả âm giai. Đạt từ 80% là hoàn thành chặng. Nếu không nghe tiếng, hãy bật âm lượng và tắt chế độ im lặng của điện thoại.</div>
+  <div id="levels"></div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="screen" hidden>
+  <div class="qhead">
+    <div class="qtitle"><b id="qLevel"></b><small id="qStage"></small></div>
+    <button class="ghost" id="pauseBtn">Tạm dừng</button>
+  </div>
+  <div class="bar"><span id="barFill"></span></div>
+  <div class="cnt" id="cnt"></div>
+  <div class="stage">
+    <button class="orb" id="orb" aria-label="Nghe lại nốt nhạc">
+      <span class="gl2">♪</span><span class="lb">Nghe lại</span>
+    </button>
+    <p class="hint" id="hint">Nghe và chọn tên nốt</p>
+    <div class="fb" id="fb" aria-live="polite"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="screen" hidden>
+  <div class="top"><div>
+    <div class="big" id="rScore"></div>
+    <div class="verdict" id="rVerdict"></div>
+  </div></div>
+  <div class="kpis" id="rKpis"></div>
+  <div class="card"><h2>Độ chính xác theo từng nốt</h2><div id="rNotes"></div></div>
+  <div class="card" id="rConfCard"><h2>Các nốt hay bị nhầm</h2><div id="rConf"></div></div>
+  <div class="actions" id="rActions"></div>
+</section>
+
+<!-- PAUSE -->
+<div class="overlay mid" id="pause" hidden>
+  <div class="box" role="dialog" aria-label="Tạm dừng">
+    <div class="sheethead"><b>Đã tạm dừng</b></div>
+    <div class="actions">
+      <button class="primary" id="resumeBtn">Tiếp tục</button>
+      <button class="secondary" id="pauseSettings">Cài đặt</button>
+      <button class="secondary" id="quitBtn">Thoát bài luyện tập</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="overlay" id="sheet" hidden style="z-index:30">
+  <div class="box" role="dialog" aria-label="Cài đặt">
+    <div class="sheethead"><b>Cài đặt</b><button class="ghost" id="closeSheet">Xong</button></div>
+    <div class="quick" id="sheetQuick" style="margin-top:12px"></div>
+    <h3>Số câu mỗi bài</h3>
+    <div class="seg" data-set="N">
+      <button data-v="10">10</button><button data-v="25">25</button><button data-v="50">50</button>
+    </div>
+    <h3>Thời lượng mỗi nốt</h3>
+    <div class="seg" data-set="dur">
+      <button data-v="1.5">Ngắn</button><button data-v="2.5">Vừa</button><button data-v="4">Dài</button>
+    </div>
+    <h3>Quãng tám</h3>
+    <div class="seg" data-set="octave">
+      <button data-v="fixed">Cố định (4)</button><button data-v="random">Ngẫu nhiên (3–5)</button>
+    </div>
+    <div class="togrow" style="margin-top:14px">
+      <span>Xáo trộn vị trí đáp án<small>Nghe bằng tai, không nhớ vị trí nút</small></span>
+      <button class="sw" role="switch" data-tog="shuffle" aria-checked="false" aria-label="Xáo trộn vị trí đáp án"></button>
+    </div>
+    <div class="togrow">
+      <span>Chế độ khó: ẩn phản hồi<small>Chỉ xem kết quả sau khi hoàn thành</small></span>
+      <button class="sw" role="switch" data-tog="hard" aria-checked="false" aria-label="Chế độ khó"></button>
+    </div>
+    <p class="note" id="pitchNote">Mặc định A4 = 440 Hz, hệ 12-TET. Đổi nhạc cụ chỉ đổi âm sắc, cao độ giữ nguyên.</p>
+  </div>
+</div>
+
+<script src="/js/data.js"></script>
+<script src="/js/audio.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

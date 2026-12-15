@@ -1,0 +1,62 @@
+# Dependencies (Thư mục thư viện)
+node_modules/
+jspm_packages/
+.pnp
+.pnp.js
+
+# Build & Production (Thư mục xuất bản)
+dist/
+build/
+out/
+.next/
+.nuxt/
+.output/
+
+# Environment variables (Biến môi trường - Quan trọng để bảo mật API key)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+
+# Logs (File ghi nhật ký lỗi/hệ thống)
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Cache & Temporary files (Bộ nhớ đệm & file tạm)
+.npm
+.eslintcache
+.stylelintcache
+.cache/
+.parcel-cache/
+.vite/
+tmp/
+temp/
+
+# Testing & Coverage (Báo cáo kiểm thử)
+coverage/
+.nyc_output/
+
+# IDE & Editors (Cấu hình trình soạn thảo cá nhân)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS System files (File rác của hệ điều hành)
+.DS_Store
+Thumbs.db
+desktop.ini
