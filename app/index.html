@@ -34,6 +34,7 @@
 
 <!-- QUIZ -->
 <section id="quiz" class="screen" hidden>
+  <div class="ans-drain" id="ansDrain" aria-hidden="true"></div>
   <div class="qhead">
     <div class="qtitle"><b id="qLevel"></b><small id="qStage"></small></div>
     <button class="ghost" id="pauseBtn">Tạm dừng</button>
@@ -88,14 +89,45 @@
     <div class="seg" data-set="N">
       <button data-v="10">10</button><button data-v="25">25</button><button data-v="50">50</button>
     </div>
-    <h3>Thời lượng mỗi nốt</h3>
-    <div class="seg" data-set="dur">
-      <button data-v="1.5">Ngắn</button><button data-v="2.5">Vừa</button><button data-v="4">Dài</button>
+	<h3>Độ ngân âm thanh</h3>
+    <div class="durrow" id="noteDurControl">
+      <button type="button" data-note-dur-step="-1" aria-label="Giảm 1 giây ngân nốt">−</button>
+      <div class="durbox">
+        <input id="noteDurInput" class="durinput" type="number" step="1" min="1" max="20" value="3" aria-label="Nhập thời gian ngân nốt nhạc">
+        <span>s</span>
+      </div>
+      <button type="button" data-note-dur-step="1" aria-label="Tăng 1 giây ngân nốt">+</button>
     </div>
-    <h3>Quãng tám gốc</h3>
-    <div class="seg" data-set="octave">
-      <button data-v="fixed">Cố định (4)</button><button data-v="random">Ngẫu nhiên (3–5)</button>
+
+    <h3>Thời gian trả lời</h3>
+    <div class="durrow" id="durControl">
+      <button type="button" data-dur-step="-1" aria-label="Giảm 1 giây trả lời">−</button>
+      <div class="durbox">
+        <input id="durInput" class="durinput" type="number" step="1" min="1" max="60" value="10" aria-label="Nhập thời gian trả lời">
+        <span>s</span>
+      </div>
+      <button type="button" data-dur-step="1" aria-label="Tăng 1 giây trả lời">+</button>
     </div>
+
+	<h3>Phạm vi nốt (Thấp nhất – Cao nhất)</h3>
+	<div class="range-row" id="noteRangeRow">
+	  <label class="range-field" for="minNoteSel">
+		<span>Thấp nhất</span>
+		<select id="minNoteSel"></select>
+	  </label>
+	  <span class="range-sep" aria-hidden="true">→</span>
+	  <label class="range-field" for="maxNoteSel">
+		<span>Cao nhất</span>
+		<select id="maxNoteSel"></select>
+	  </label>
+	</div>
+	<div class="range-presets" id="rangePresets">
+	  <button type="button" class="range-preset" data-range="E2:E6">Guitar</button>
+	  <button type="button" class="range-preset" data-range="C3:C6">3 quãng 8</button>
+	  <button type="button" class="range-preset" data-range="A0:C8">Piano</button>
+	</div>
+	<p class="note" id="rangeInfo"></p>
+		<p class="note" id="rangeInfo" style="margin-top:6px"></p>
     <h3>Kiểu phát Quãng &amp; Hợp âm</h3>
     <div class="seg" data-set="playStyle">
       <button data-v="both">Rải + Hòa âm</button>

@@ -19,6 +19,17 @@ function standard12TET(midi){
   return 440*Math.pow(2,(midi-69)/12);
 }
 
+function notesInRange(minMidi,maxMidi){
+  const lo=Math.min(minMidi,maxMidi);
+  const hi=Math.max(minMidi,maxMidi);
+  const out=[];
+  for(let m=lo;m<=hi;m++){
+    const pc=((m%12)+12)%12;
+    out.push({midi:m,name:midiToName(m),label:SHARP[pc],pc});
+  }
+  return out;
+}
+
 /* =================== CHẾ ĐỘ 1: NỐT ĐƠN =================== */
 const NOTE_LEVELS=[
  {name:'C Major',n:'C D E F G A B'},

@@ -1386,3 +1386,257 @@ h1 {
     padding: 6px 0;
   }
 }
+
+/* ---------- Note Range Selector ---------- */
+
+.range-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.range-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.range-field span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.range-field select {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  background: var(--btn);
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  font-weight: 700;
+  font-size: 14px;
+  transition: border-color .2s ease;
+}
+
+.range-field select:hover {
+  border-color: var(--accent);
+}
+
+.range-sep {
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-weight: 800;
+  flex: none;
+}
+
+.range-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.range-preset {
+  background: var(--btn);
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: .2s ease;
+}
+
+.range-preset:hover {
+  border-color: var(--accent);
+}
+
+.range-preset.act {
+  background: linear-gradient(120deg, var(--accent), var(--accent2));
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+/* ---------- Duration Stepper (giống .hzrow) ---------- */
+.durrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.durrow button {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  background: var(--btn);
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  font-weight: 800;
+  font-size: 18px;
+  transition: .2s ease;
+}
+
+.durrow button:hover {
+  border-color: var(--accent);
+}
+
+.durbox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--btn);
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  height: 44px;
+  padding: 0 12px;
+}
+
+.durinput {
+  width: 72px;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.durbox span {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+const MIN_DUR = 1;
+const MAX_DUR = 60;
+
+function clampDur(v, fallback = 10) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_DUR, Math.max(MIN_DUR, Math.round(n * 10) / 10));
+}
+
+// Trong document.addEventListener('click', ...)
+const ds = e.target.closest('[data-dur-step]');
+if (ds) {
+  S.dur = clampDur(S.dur + Number(ds.dataset.durStep), 10);
+  saveState();
+  renderDurUI();
+  return;
+}
+
+function initDurControl() {
+  const inp = $('#durInput');
+  if (!inp) return;
+  const commit = () => {
+    S.dur = clampDur(inp.value, S.dur);
+    saveState();
+    renderDurUI();
+  };
+  inp.addEventListener('change', commit);
+  inp.addEventListener('blur', commit);
+}
+
+function renderDurUI() {
+  S.dur = clampDur(S.dur, 10);
+  const inp = $('#durInput');
+  if (inp && document.activeElement !== inp) inp.value = String(S.dur);
+}
+
+
+
+
+/* ---------- Answer Timer Drain: 4 Zones ---------- */
+.ans-drain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  --drain: 0%;
+  --intensity: .14;
+  --fill-color: 251, 113, 133;
+  --line-glow: rgba(251, 113, 133, .65);
+
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+#quiz:not([hidden]) .ans-drain {
+  opacity: 1;
+}
+
+.ans-drain::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--drain);
+  will-change: height;
+
+  background: rgba(
+    var(--fill-color),
+    var(--intensity)
+  );
+
+  transition: background .5s ease;
+}
+
+.ans-drain::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--drain);
+  height: 3px;
+  transform: translateY(-50%);
+
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--line-glow) 18%,
+    #ffffff 50%,
+    var(--line-glow) 82%,
+    transparent
+  );
+
+  box-shadow:
+    0 0 12px rgba(255,255,255,.9),
+    0 0 24px var(--line-glow);
+}
+
+/* Zone 1: 75–100% */
+.ans-drain.zone-1 {
+  --intensity: .14;
+  --line-glow: rgba(251, 113, 133, .65);
+}
+
+/* Zone 2: 50–75% */
+.ans-drain.zone-2 {
+  --intensity: .22;
+  --line-glow: rgba(251, 113, 133, .8);
+}
+
+/* Zone 3: 25–50% */
+.ans-drain.zone-3 {
+  --intensity: .32;
+  --line-glow: rgba(251, 113, 133, .95);
+}
+
+/* Zone 4: 0–25% */
+.ans-drain.zone-4 {
+  --intensity: .45;
+  --line-glow: rgba(244, 63, 94, 1);
+}
+
+.ans-drain.done {
+  --drain: 100%;
+}
+
+.ans-drain.done::after {
+  opacity: 0;
+}

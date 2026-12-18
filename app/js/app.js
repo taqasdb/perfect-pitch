@@ -1,12 +1,27 @@
 const STORAGE_KEY='ppt_v2_state';
+const MIN_ALLOWED_MIDI=21;  // A0
+const MAX_ALLOWED_MIDI=108; // C8
+const MIN_NOTE_DUR=1;
+const MAX_NOTE_DUR=20;
+const MIN_DUR=1;
+const MAX_DUR=60;
+const RANGE_PRESETS={
+  'E2:E6':[40,88],
+  'C3:C6':[48,84],
+  'A0:C8':[21,108]
+};
+
 const S={
   mode:'notes',
   instr:'piano',
   refMidi:69,
   refFreq:440,
   N:25,
-  dur:2.5,
+  noteDur:3,
+  dur:10,
   octave:'fixed',
+  minMidi:48,
+  maxMidi:84,
   playStyle:'both',
   pitchReset:false,
   shuffle:false,
@@ -16,7 +31,34 @@ const progress={};
 let openLevel=0;
 let q=null;
 let challengeTimer=null;
+let qRaf=null;
 const $=s=>document.querySelector(s);
+
+function clampMidi(v,fallback){
+  const n=Number(v);
+  if(!Number.isFinite(n))return fallback;
+  return Math.min(MAX_ALLOWED_MIDI,Math.max(MIN_ALLOWED_MIDI,Math.round(n)));
+}
+
+function clampNoteDur(v,fallback=3){
+  const n=Number(v);
+  if(!Number.isFinite(n))return fallback;
+  return Math.min(MAX_NOTE_DUR,Math.max(MIN_NOTE_DUR,Math.round(n)));
+}
+
+function clampDur(v,fallback=10){
+  const n=Number(v);
+  if(!Number.isFinite(n))return fallback;
+  return Math.min(MAX_DUR,Math.max(MIN_DUR,Math.round(n)));
+}
+
+function normalizeState(){
+  S.minMidi=clampMidi(S.minMidi,48);
+  S.maxMidi=clampMidi(S.maxMidi,84);
+  if(S.minMidi>S.maxMidi)S.maxMidi=S.minMidi;
+  S.noteDur=clampNoteDur(S.noteDur,3);
+  S.dur=clampDur(S.dur,10);
+}
 
 function loadState(){
   try{
@@ -26,8 +68,10 @@ function loadState(){
     if(saved.S)Object.assign(S,saved.S);
     if(saved.progress)Object.assign(progress,saved.progress);
   }catch(e){}
+  normalizeState();
 }
 function saveState(){
+  normalizeState();
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({S,progress}))}catch(e){}
 }
 loadState();
@@ -35,6 +79,78 @@ loadState();
 function show(id){
   ['home','quiz','result'].forEach(s=>$('#'+s).hidden=s!==id);
   window.scrollTo(0,0);
+}
+
+/* ---------- Answer Timer Drain (Top -> Bottom) ---------- */
+function stopQuestionTimer(){
+  if(qRaf){
+    cancelAnimationFrame(qRaf);
+    qRaf=null;
+  }
+}
+
+function syncDrainVisual(ratio, isTimeout = false) {
+  const el = $('#ansDrain');
+  if (!el) return;
+
+  const r = Math.max(0, Math.min(1, ratio));
+  const remaining = 1 - r; // 1 = vừa bắt đầu (100%), 0 = hết giờ (0%)
+
+  el.style.setProperty('--drain', `${(r * 100).toFixed(2)}%`);
+  el.classList.remove('zone-1', 'zone-2', 'zone-3', 'zone-4', 'done');
+
+  if (isTimeout || r >= 1) {
+    el.classList.add('done');
+    return;
+  }
+
+  if (remaining > 0.75) {
+    el.classList.add('zone-1');
+  } else if (remaining > 0.5) {
+    el.classList.add('zone-2');
+  } else if (remaining > 0.25) {
+    el.classList.add('zone-3');
+  } else {
+    el.classList.add('zone-4');
+  }
+}
+
+function renderQuestionHint(){
+  if(!q||q.locked)return;
+  $('#hint').textContent=MODES[q.mode].hint;
+}
+
+function startQuestionTimer(resetElapsed=true){
+  stopQuestionTimer();
+  if(!q)return;
+  const totalMs=Math.max(1000,S.dur*1000);
+  if(resetElapsed){
+    q.qElapsedMs=0;
+    syncDrainVisual(0,false);
+  }
+  q.qLastTick=performance.now();
+  renderQuestionHint();
+
+  const tick=now=>{
+    if(!q||q.locked)return;
+    if($('#pause').hidden){
+      q.qElapsedMs+=now-q.qLastTick;
+    }
+    q.qLastTick=now;
+
+    const ratio=q.qElapsedMs/totalMs;
+    syncDrainVisual(ratio,false);
+
+    if(q.qElapsedMs>=totalMs){
+      stopQuestionTimer();
+      syncDrainVisual(1,true);
+      handleTimeout();
+      return;
+    }
+    qRaf=requestAnimationFrame(tick);
+  };
+
+  qRaf=requestAnimationFrame(tick);
 }
 
 /* ---------- Home & Mode Switcher ---------- */
@@ -126,49 +242,103 @@ function buildDeck(items,total,weak){
   return pool;
 }
 
+function getValidMidisForPc(pc,lo,hi){
+  const list=[];
+  const normPc=((pc%12)+12)%12;
+  for(let m=lo;m<=hi;m++){
+    if(((m%12)+12)%12===normPc)list.push(m);
+  }
+  return list;
+}
+
+function getValidRootsForSpan(span,lo,hi){
+  const list=[];
+  for(let r=lo;r<=hi-span;r++){
+    list.push(r);
+  }
+  return list;
+}
+
 function buildQuestionAudio(mode,item,useRandomOct){
-  const octBase=useRandomOct?[48,60,72][Math.floor(Math.random()*3)]:60;
+  normalizeState();
+  const lo=S.minMidi;
+  const hi=S.maxMidi;
+  const noteDur=S.noteDur;
+
   if(mode==='notes'||mode==='challenge'){
-    const midi=octBase+item.pc;
+    const candidates=getValidMidisForPc(item.pc,lo,hi);
+    let midi;
+    if(useRandomOct){
+      midi=candidates.length
+        ?candidates[Math.floor(Math.random()*candidates.length)]
+        :Math.max(lo,Math.min(hi,60+item.pc));
+    }else if(candidates.includes(60+item.pc)){
+      midi=60+item.pc;
+    }else if(candidates.length){
+      midi=candidates[Math.floor(candidates.length/2)];
+    }else{
+      midi=Math.max(lo,Math.min(hi,60+item.pc));
+    }
     return{
       rootMidi:midi,
-      events:[{midi,offset:0,dur:S.dur,gain:1}],
-      info:`${item.label}${octName(midi)} · ${freqOf(midi).toFixed(2)} Hz`
+      events:[{midi,offset:0,dur:noteDur,gain:1}],
+      info:`${item.label}${octName(midi)} · ${freqOf(midi).toFixed(2)} Hz · ngân ${noteDur}s`
     };
   }
 
-  // Nốt gốc ngẫu nhiên từ C4 đến B4 (hoặc C3-B4 nếu random)
-  const rootPc=Math.floor(Math.random()*12);
-  const rootMidi=(useRandomOct?[48,60][Math.floor(Math.random()*2)]:60)+rootPc;
+  const maxIv=Math.max(...item.intervals);
+  const validRoots=getValidRootsForSpan(maxIv,lo,hi);
+
+  let rootMidi;
+  if(validRoots.length){
+    if(useRandomOct){
+      rootMidi=validRoots[Math.floor(Math.random()*validRoots.length)];
+    }else{
+      const pref=validRoots.filter(r=>r>=60&&r<=71);
+      const pool=pref.length?pref:validRoots;
+      rootMidi=pool[Math.floor(Math.random()*pool.length)];
+    }
+  }else{
+    rootMidi=lo;
+  }
+
   const midis=item.intervals.map(iv=>rootMidi+iv);
   const noteNames=midis.map(midiToName).join(' – ');
-  const info=`Gốc ${midiToName(rootMidi)} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}]`;
+  const info=`Gốc ${midiToName(rootMidi)} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}] · ngân ${noteDur}s`;
 
   if(mode==='scales'){
-    const step=Math.min(0.32,Math.max(0.18,S.dur/8));
+    const step=Math.min(0.45,Math.max(0.18,noteDur/(midis.length+1)));
     const events=midis.map((m,idx)=>({
       midi:m,
       offset:idx*step,
-      dur:idx===midis.length-1?step*2.4:step*1.15,
+      dur:idx===midis.length-1?Math.max(step*2.4,noteDur-idx*step):step*1.15,
       gain:0.95
     }));
     return{rootMidi,events,info};
   }
 
-  // Quãng & Hợp âm
   const gainScale=midis.length>1?Math.min(0.95,1.6/Math.sqrt(midis.length)):1;
   const events=[];
   if(S.playStyle==='harm'){
-    midis.forEach(m=>events.push({midi:m,offset:0,dur:S.dur,gain:gainScale}));
+    midis.forEach(m=>events.push({midi:m,offset:0,dur:noteDur,gain:gainScale}));
   }else if(S.playStyle==='arp'){
     const gap=mode==='intervals'?0.42:0.24;
-    midis.forEach((m,idx)=>events.push({midi:m,offset:idx*gap,dur:Math.max(0.9,S.dur*0.65),gain:0.95}));
+    midis.forEach((m,idx)=>events.push({
+      midi:m,
+      offset:idx*gap,
+      dur:Math.max(0.6,noteDur-idx*gap),
+      gain:0.95
+    }));
   }else{
-    // Cả rải nốt lẫn vang cùng lúc
     const gap=mode==='intervals'?0.34:0.18;
     const arpEnd=midis.length*gap+0.15;
     midis.forEach((m,idx)=>events.push({midi:m,offset:idx*gap,dur:0.55,gain:0.9}));
-    midis.forEach(m=>events.push({midi:m,offset:arpEnd,dur:Math.max(1.2,S.dur*0.75),gain:gainScale}));
+    midis.forEach(m=>events.push({
+      midi:m,
+      offset:arpEnd,
+      dur:Math.max(0.8,noteDur-arpEnd),
+      gain:gainScale
+    }));
   }
   return{rootMidi,events,info};
 }
@@ -176,6 +346,8 @@ function buildQuestionAudio(mode,item,useRandomOct){
 function startQuiz(li,si,weak){
   ensureCtx();
   clearInterval(challengeTimer);
+  stopQuestionTimer();
+  syncDrainVisual(0,false);
   const mode=S.mode;
   const l=MODES[mode].levels[li],st=l.stages[si];
   const ch=st.challenge||null;
@@ -192,6 +364,8 @@ function startQuiz(li,si,weak){
     lives:ch&&ch.lives?ch.lives:0,
     maxLives:ch&&ch.lives?ch.lives:0,
     timeLeft:ch&&ch.timeLimit?ch.timeLimit:0,
+    qElapsedMs:0,
+    qLastTick:0,
     streak:0,bestStreak:0
   };
 
@@ -213,6 +387,7 @@ function startQuiz(li,si,weak){
         updateHud();
         if(q.timeLeft<=0){
           clearInterval(challengeTimer);
+          stopQuestionTimer();
           finish('Hết thời gian thử thách!');
         }
       },1000);
@@ -263,9 +438,9 @@ function nextQuestion(){
   ).join('');
 
   $('#fb').className='fb';$('#fb').innerHTML='';
-  $('#hint').textContent=MODES[q.mode].hint;
   $('#hint').hidden=false;
   updateProgress();
+  startQuestionTimer(true);
 
   clearTimeout(q.timer);
   const needReset=(q.idx>0)&&((q.challenge&&q.challenge.forceReset)||S.pitchReset);
@@ -285,9 +460,42 @@ $('#grid').addEventListener('click',e=>{
 
 function octName(m){return Math.floor(m/12)-1}
 
+function handleTimeout(){
+  if(!q||q.locked)return;
+  q.locked=true;
+  clearTimeout(q.timer);
+  stopCur();orbOff();
+
+  q.log.push({id:q.item.id,label:q.item.label,chosen:'Hết giờ',ok:false,replays:q.replays});
+  const btns=[...$('#grid').children];
+  const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
+  if(correctIdx>=0)btns[correctIdx].classList.add('ok');
+  btns.forEach((b,k)=>{if(k!==correctIdx)b.classList.add('dim')});
+  $('#hint').hidden=true;
+  const fb=$('#fb');
+  updateProgress();
+
+  if(q.challenge){
+    q.streak=0;
+    if(q.challenge.lives)q.lives=Math.max(0,q.lives-1);
+    updateHud();
+    if(q.challenge.lives&&q.lives<=0){
+      fb.className='fb no';
+      fb.innerHTML=`<div class="m">Hết giờ &amp; hết mạng! Đáp án là ${itemFullName(q.item)}</div><div class="s">${q.info}</div>`;
+      q.timer=setTimeout(()=>finish('Bạn đã dùng hết 3 mạng!'),1400);
+      return;
+    }
+  }
+
+  fb.className='fb no';
+  fb.innerHTML=`<div class="m">Hết giờ! Đáp án đúng: ${itemFullName(q.item)}</div><div class="s">${q.info}</div><button class="primary" id="nextBtn">Câu tiếp</button>`;
+  $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
+}
+
 function answer(i){
   if(!q||q.locked)return;
   q.locked=true;
+  stopQuestionTimer();
   const pick=q.options[i],ok=pick.id===q.item.id;
   q.log.push({id:q.item.id,label:q.item.label,chosen:pick.label,ok,replays:q.replays});
   const btns=[...$('#grid').children];
@@ -341,17 +549,19 @@ function answer(i){
 /* Tạm dừng */
 $('#pauseBtn').addEventListener('click',()=>{
   if(!q||q.locked)return;
-  clearTimeout(q.timer);stopCur();orbOff();
+  clearTimeout(q.timer);stopQuestionTimer();stopCur();orbOff();
   q.pausedAt=performance.now();
   $('#pause').hidden=false;
 });
 $('#resumeBtn').addEventListener('click',()=>{
   q.pausedTotal+=performance.now()-q.pausedAt;
   $('#pause').hidden=true;
+  q.qLastTick=performance.now();
+  startQuestionTimer(false);
   playCurrent(false);
 });
 $('#quitBtn').addEventListener('click',()=>{
-  $('#pause').hidden=true;clearTimeout(q.timer);clearInterval(challengeTimer);stopCur();orbOff();q=null;
+  $('#pause').hidden=true;clearTimeout(q.timer);clearInterval(challengeTimer);stopQuestionTimer();syncDrainVisual(0,false);stopCur();orbOff();q=null;
   renderHome();show('home');
 });
 $('#pauseSettings').addEventListener('click',openSheet);
@@ -361,6 +571,8 @@ function fmtTime(ms){const s=Math.round(ms/1000);return Math.floor(s/60)+':'+Str
 
 function finish(customReason){
   clearInterval(challengeTimer);
+  stopQuestionTimer();
+  syncDrainVisual(0,false);
   stopCur();orbOff();
   const total=q.log.length;
   if(!total){
@@ -517,12 +729,26 @@ document.addEventListener('click',e=>{
     return;
   }
 
+  const nds=e.target.closest('[data-note-dur-step]');
+  if(nds){
+    S.noteDur=clampNoteDur(S.noteDur+Number(nds.dataset.noteDurStep),3);
+    saveState();renderDurUI();
+    return;
+  }
+
+  const ds=e.target.closest('[data-dur-step]');
+  if(ds){
+    S.dur=clampDur(S.dur+Number(ds.dataset.durStep),10);
+    saveState();renderDurUI();
+    return;
+  }
+
   const sb=e.target.closest('[data-set] button');
   if(sb){
     const g=sb.closest('[data-set]');
     const key=g.dataset.set;
     const raw=sb.dataset.v;
-    S[key]=(key==='N'||key==='dur')?Number(raw):raw;
+    S[key]=key==='N'?Number(raw):raw;
     saveState();renderSettings();
     return;
   }
@@ -568,8 +794,114 @@ document.addEventListener('input',e=>{
   }
 });
 
+function initDurControl(){
+  const noteInp=$('#noteDurInput');
+  if(noteInp){
+    const commitNote=()=>{
+      const raw=Number(noteInp.value);
+      if(!Number.isFinite(raw)){
+        noteInp.value=String(S.noteDur);
+        return;
+      }
+      S.noteDur=clampNoteDur(raw,S.noteDur);
+      saveState();
+      renderDurUI();
+    };
+    noteInp.addEventListener('change',commitNote);
+    noteInp.addEventListener('blur',commitNote);
+  }
+
+  const inp=$('#durInput');
+  if(inp){
+    const commit=()=>{
+      const raw=Number(inp.value);
+      if(!Number.isFinite(raw)){
+        inp.value=String(S.dur);
+        return;
+      }
+      S.dur=clampDur(raw,S.dur);
+      saveState();
+      renderDurUI();
+    };
+    inp.addEventListener('change',commit);
+    inp.addEventListener('blur',commit);
+  }
+}
+
+function renderDurUI(){
+  normalizeState();
+  const noteInp=$('#noteDurInput');
+  if(noteInp&&document.activeElement!==noteInp)noteInp.value=String(S.noteDur);
+  const inp=$('#durInput');
+  if(inp&&document.activeElement!==inp)inp.value=String(S.dur);
+}
+
+function initRangeControls(){
+  const minSel=$('#minNoteSel');
+  const maxSel=$('#maxNoteSel');
+  if(!minSel||!maxSel)return;
+
+  let opts='';
+  for(let m=MIN_ALLOWED_MIDI;m<=MAX_ALLOWED_MIDI;m++){
+    opts+=`<option value="${m}">${midiToName(m)}</option>`;
+  }
+  minSel.innerHTML=opts;
+  maxSel.innerHTML=opts;
+
+  minSel.addEventListener('change',()=>{
+    S.minMidi=Number(minSel.value);
+    if(S.minMidi>S.maxMidi)S.maxMidi=S.minMidi;
+    saveState();
+    renderRangeUI();
+  });
+
+  maxSel.addEventListener('change',()=>{
+    S.maxMidi=Number(maxSel.value);
+    if(S.maxMidi<S.minMidi)S.minMidi=S.maxMidi;
+    saveState();
+    renderRangeUI();
+  });
+
+  const presets=$('#rangePresets');
+  if(presets){
+    presets.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-range]');
+      if(!btn)return;
+      const pair=RANGE_PRESETS[btn.dataset.range];
+      if(!pair)return;
+      S.minMidi=pair[0];
+      S.maxMidi=pair[1];
+      saveState();
+      renderRangeUI();
+    });
+  }
+}
+
+function renderRangeUI(){
+  normalizeState();
+  const minSel=$('#minNoteSel');
+  const maxSel=$('#maxNoteSel');
+  const info=$('#rangeInfo');
+  if(!minSel||!maxSel)return;
+
+  minSel.value=String(S.minMidi);
+  maxSel.value=String(S.maxMidi);
+
+  if(info){
+    const count=S.maxMidi-S.minMidi+1;
+    info.textContent=`Đang dùng ${midiToName(S.minMidi)} → ${midiToName(S.maxMidi)} (${count} nốt nửa cung).`;
+  }
+
+  document.querySelectorAll('#rangePresets .range-preset').forEach(b=>{
+    const pair=RANGE_PRESETS[b.dataset.range];
+    b.classList.toggle('act',!!pair&&S.minMidi===pair[0]&&S.maxMidi===pair[1]);
+  });
+}
+
 function renderSettings(){
   renderQuick();
+  renderDurUI();
+  renderRangeUI();
   document.querySelectorAll('[data-set]').forEach(g=>{
     const key=g.dataset.set;
     g.querySelectorAll('button').forEach(b=>b.classList.toggle('act',String(S[key])===b.dataset.v));
@@ -585,6 +917,15 @@ function openSheet(){
   $('#sheet').hidden=false;
 }
 function closeSheet(){
+  const noteInp=$('#noteDurInput');
+  if(noteInp&&Number.isFinite(Number(noteInp.value))){
+    S.noteDur=clampNoteDur(noteInp.value,S.noteDur);
+  }
+  const inp=$('#durInput');
+  if(inp&&Number.isFinite(Number(inp.value))){
+    S.dur=clampDur(inp.value,S.dur);
+  }
+  saveState();
   $('#sheet').hidden=true;
   renderQuick();
 }
@@ -598,5 +939,9 @@ $('#pause').addEventListener('click',e=>{
 });
 
 /* Khởi tạo */
+initDurControl();
+initRangeControls();
 renderHome();
 renderQuick();
+renderDurUI();
+renderRangeUI();

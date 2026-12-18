@@ -72,13 +72,13 @@ function freqOf(midi){
 }
 
 function scheduleVoice(midi,key,startTime,dur,gainScale=1){
-  const I=INSTR[key],t=startTime,f=freqOf(midi),srcs=[];
+  const I=INSTR[key],t=startTime,f=Math.max(20,Math.min(16000,freqOf(midi))),srcs=[];
   const fade=ctx.createGain();fade.connect(master);
   const env=ctx.createGain();env.connect(fade);
   let head=env;
   if(I.shaper){const ws=ctx.createWaveShaper();ws.curve=distCurve();ws.oversample='2x';ws.connect(env);head=ws}
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.7;lp.connect(head);
-  const cap=v=>Math.min(f*v,18000);
+  const cap=v=>Math.max(80,Math.min(f*v,18000));
   lp.frequency.setValueAtTime(cap(I.lp[0]),t);
   if(I.kind==='pluck')lp.frequency.setTargetAtTime(cap(I.lp[1]),t,.35);
   else if(I.lp[1]!==I.lp[0])lp.frequency.linearRampToValueAtTime(cap(I.lp[1]),t+.25);
@@ -109,7 +109,7 @@ function scheduleVoice(midi,key,startTime,dur,gainScale=1){
     const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const ns=ctx.createBufferSource();ns.buffer=b;ns.loop=true;
-    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(f*2,12000);bp.Q.value=1.2;
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.max(120,Math.min(f*2,12000));bp.Q.value=1.2;
     const ng=ctx.createGain();ng.gain.value=I.noise;
     ns.connect(bp);bp.connect(ng);ng.connect(env);srcs.push(ns);
   }
@@ -127,9 +127,14 @@ function scheduleVoice(midi,key,startTime,dur,gainScale=1){
     env.gain.linearRampToValueAtTime(0,t+dur+I.rel);
     tail=I.rel+.2;
   }
+  const stopAt=t+dur+tail+.3;
   srcs.forEach(s=>s.start(t));
-  srcs.forEach(s=>s.stop(t+dur+tail+.3));
-  activeVoices.push({srcs,fade});
+  srcs.forEach(s=>s.stop(stopAt));
+  const voice={srcs,fade};
+  activeVoices.push(voice);
+  osc.onended=()=>{
+    activeVoices=activeVoices.filter(v=>v!==voice);
+  };
 }
 
 function playNote(midi,key,dur){
