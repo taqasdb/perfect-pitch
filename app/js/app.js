@@ -240,14 +240,12 @@ function buildDeck(items,total,weak){
     if(weak&&weak.length)items.forEach(n=>{if(weak.includes(n.id))round.push(n)});
     pool=pool.concat(shuffle(round));
   }
-  pool=pool.slice(0,total);
-  for(let i=1;i<pool.length;i++){
-    if(pool[i].id===pool[i-1].id){
-      for(let j=i+1;j<pool.length;j++){
-        if(pool[j].id!==pool[i-1].id&&(i+1>=pool.length||pool[j].id!==pool[i+1].id)){
-          [pool[i],pool[j]]=[pool[j],pool[i]];break;
-        }
-      }
+  // Xáo cả bộ để không đoán được câu kế; chỉ tránh 4 câu giống nhau liên tiếp
+  pool=shuffle(pool.slice(0,total));
+  for(let i=3;i<pool.length;i++){
+    if(pool[i].id===pool[i-1].id&&pool[i].id===pool[i-2].id&&pool[i].id===pool[i-3].id){
+      const j=pool.findIndex((x,k)=>k>i&&x.id!==pool[i].id);
+      if(j>0)[pool[i],pool[j]]=[pool[j],pool[i]];
     }
   }
   return pool;
@@ -303,16 +301,18 @@ function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null){
   if(mode==='notes'||mode==='challenge'){
     const candidates=getValidMidisForPc(item.pc,lo,hi);
     let midi;
+    // Nốt thấp nhất >= lo đúng cao độ; phạm vi quá hẹp thì vẫn phát đúng tên nốt
+    const nearest=lo+(((item.pc-lo)%12)+12)%12;
     if(useRandomOct){
       midi=candidates.length
         ?candidates[Math.floor(Math.random()*candidates.length)]
-        :Math.max(lo,Math.min(hi,60+item.pc));
+        :nearest;
     }else if(candidates.includes(60+item.pc)){
       midi=60+item.pc;
     }else if(candidates.length){
       midi=candidates[Math.floor(candidates.length/2)];
     }else{
-      midi=Math.max(lo,Math.min(hi,60+item.pc));
+      midi=nearest;
     }
     return{
       rootMidi:midi,
@@ -613,6 +613,8 @@ function fmtTime(ms){const s=Math.round(ms/1000);return Math.floor(s/60)+':'+Str
 
 function finish(customReason){
   clearInterval(challengeTimer);
+  clearTimeout(q.timer);
+  q.locked=true;
   stopQuestionTimer();
   syncDrainVisual(0,false);
   stopCur();orbOff();
@@ -626,9 +628,10 @@ function finish(customReason){
   const avgRep=(q.log.reduce((a,x)=>a+x.replays,0)/total).toFixed(1);
   const key=`${q.mode}-${q.li}-${q.si}`;
   const survived=!q.challenge||!q.challenge.lives||q.lives>0;
-  const pass=survived&&acc>=80;
+  const enough=!q.challenge||total>=Math.min(10,q.N);
+  const pass=survived&&enough&&acc>=80;
 
-  if(survived){
+  if(survived&&enough){
     progress[key]=Math.max(progress[key]||0,acc);
     saveState();
   }
@@ -690,7 +693,6 @@ function clampFreq(v){
 
 function quickHTML(){
   const refName=midiToName(S.refMidi);
-  const stdHz=Number(standard12TET(S.refMidi).toFixed(2));
   const refPc=((S.refMidi%12)+12)%12;
   const refOct=Math.floor(S.refMidi/12)-1;
 
@@ -713,9 +715,7 @@ function quickHTML(){
       <button type="button" data-hz-step="1" aria-label="Tăng 1 Hz">+</button>
     </div>
     <div class="seg wrap" style="margin-top:8px">
-      <button type="button" data-hz-preset="440" class="${S.refFreq===440?'act':''}">440 Hz</button>
-      <button type="button" data-hz-preset="432" class="${S.refFreq===432?'act':''}">432 Hz</button>
-      <button type="button" data-hz-preset="${stdHz}" class="${Math.abs(S.refFreq-stdHz)<0.01?'act':''}">Chuẩn ${refName} (${stdHz})</button>
+      ${[440,432].map(a4=>{const hz=Number((a4*Math.pow(2,(S.refMidi-69)/12)).toFixed(2));return `<button type="button" data-hz-preset="${hz}" class="${Math.abs(S.refFreq-hz)<0.01?'act':''}">A4 = ${a4} Hz</button>`}).join('')}
     </div>
     <button type="button" class="ghost" data-preview>Nghe thử ${refName} (${S.refFreq} Hz)</button>`;
 }
@@ -981,6 +981,9 @@ $('#pause').addEventListener('click',e=>{
 });
 
 /* Khởi tạo */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 initDurControl();
 initRangeControls();
 renderHome();
