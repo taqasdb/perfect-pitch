@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Perfect Pitch Trainer V2.0</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7b5cf0">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pitch">
 </head>
 <body>
 
@@ -15,16 +23,16 @@
       <h1>Perfect Pitch <span class="badge">V2.0</span></h1>
       <p class="sub">Luyện tai nghe nhạc &amp; cảm âm nâng cao</p>
     </div>
-    <button class="ghost" id="openSettings">Cài đặt</button>
+    <button type="button" class="ghost" id="openSettings">Cài đặt</button>
   </div>
 
   <!-- Thanh chọn chế độ V2.0 -->
   <div class="modes" id="modeTabs" role="tablist" aria-label="Chế độ luyện tập">
-    <button class="mbtn act" data-mode="notes">🎵 Nốt đơn</button>
-    <button class="mbtn" data-mode="intervals">📏 Quãng</button>
-    <button class="mbtn" data-mode="chords">🎹 Hợp âm</button>
-    <button class="mbtn" data-mode="scales">🎼 Âm giai</button>
-    <button class="mbtn" data-mode="challenge">🔥 Thử thách</button>
+    <button type="button" class="mbtn act" role="tab" aria-selected="true" data-mode="notes">🎵 Nốt đơn</button>
+    <button type="button" class="mbtn" role="tab" aria-selected="false" data-mode="intervals">📏 Quãng</button>
+    <button type="button" class="mbtn" role="tab" aria-selected="false" data-mode="chords">🎹 Hợp âm</button>
+    <button type="button" class="mbtn" role="tab" aria-selected="false" data-mode="scales">🎼 Âm giai</button>
+    <button type="button" class="mbtn" role="tab" aria-selected="false" data-mode="challenge">🔥 Thử thách</button>
   </div>
 
   <div class="card quick" id="quick"></div>
@@ -37,7 +45,7 @@
   <div class="ans-drain" id="ansDrain" aria-hidden="true"></div>
   <div class="qhead">
     <div class="qtitle"><b id="qLevel"></b><small id="qStage"></small></div>
-    <button class="ghost" id="pauseBtn">Tạm dừng</button>
+    <button type="button" class="ghost" id="pauseBtn">Tạm dừng</button>
   </div>
   <div class="hud" id="hud" hidden>
     <span id="hudLives">❤️❤️❤️</span>
@@ -47,7 +55,7 @@
   <div class="bar"><span id="barFill"></span></div>
   <div class="cnt" id="cnt"></div>
   <div class="stage">
-    <button class="orb" id="orb" aria-label="Nghe lại">
+    <button type="button" class="orb" id="orb" aria-label="Nghe lại">
       <span class="gl2" id="orbIcon">♪</span><span class="lb">Nghe lại</span>
     </button>
     <p class="hint" id="hint">Nghe và chọn đáp án đúng</p>
@@ -70,26 +78,30 @@
 
 <!-- PAUSE -->
 <div class="overlay mid" id="pause" hidden>
-  <div class="box" role="dialog" aria-label="Tạm dừng">
+  <div class="box" role="dialog" aria-modal="true" aria-label="Tạm dừng">
     <div class="sheethead"><b>Đã tạm dừng</b></div>
     <div class="actions">
-      <button class="primary" id="resumeBtn">Tiếp tục</button>
-      <button class="secondary" id="pauseSettings">Cài đặt</button>
-      <button class="secondary" id="quitBtn">Thoát bài luyện tập</button>
+      <button type="button" class="primary" id="resumeBtn">Tiếp tục</button>
+      <button type="button" class="secondary" id="pauseSettings">Cài đặt</button>
+      <button type="button" class="secondary" id="quitBtn">Thoát bài luyện tập</button>
     </div>
   </div>
 </div>
 
 <!-- SETTINGS -->
 <div class="overlay" id="sheet" hidden style="z-index:30">
-  <div class="box" role="dialog" aria-label="Cài đặt">
-    <div class="sheethead"><b>Cài đặt</b><button class="ghost" id="closeSheet">Xong</button></div>
+  <div class="box" role="dialog" aria-modal="true" aria-label="Cài đặt">
+    <div class="sheethead"><b>Cài đặt</b><button type="button" class="ghost" id="closeSheet">Xong</button></div>
     <div class="quick" id="sheetQuick" style="margin-top:12px"></div>
+
     <h3>Số câu mỗi bài</h3>
     <div class="seg" data-set="N">
-      <button data-v="10">10</button><button data-v="25">25</button><button data-v="50">50</button>
+      <button type="button" data-v="10">10</button>
+      <button type="button" data-v="25">25</button>
+      <button type="button" data-v="50">50</button>
     </div>
-	<h3>Độ ngân âm thanh</h3>
+
+    <h3>Độ ngân âm thanh</h3>
     <div class="durrow" id="noteDurControl">
       <button type="button" data-note-dur-step="-1" aria-label="Giảm 1 giây ngân nốt">−</button>
       <div class="durbox">
@@ -109,49 +121,54 @@
       <button type="button" data-dur-step="1" aria-label="Tăng 1 giây trả lời">+</button>
     </div>
 
-	<h3>Phạm vi nốt (Thấp nhất – Cao nhất)</h3>
-	<div class="range-row" id="noteRangeRow">
-	  <label class="range-field" for="minNoteSel">
-		<span>Thấp nhất</span>
-		<select id="minNoteSel"></select>
-	  </label>
-	  <span class="range-sep" aria-hidden="true">→</span>
-	  <label class="range-field" for="maxNoteSel">
-		<span>Cao nhất</span>
-		<select id="maxNoteSel"></select>
-	  </label>
-	</div>
-	<div class="range-presets" id="rangePresets">
-	  <button type="button" class="range-preset" data-range="E2:E6">Guitar</button>
-	  <button type="button" class="range-preset" data-range="C3:C6">3 quãng 8</button>
-	  <button type="button" class="range-preset" data-range="A0:C8">Piano</button>
-	</div>
-	<p class="note" id="rangeInfo"></p>
-		<p class="note" id="rangeInfo" style="margin-top:6px"></p>
+    <h3>Phạm vi nốt (Thấp nhất – Cao nhất)</h3>
+    <div class="range-row" id="noteRangeRow">
+      <label class="range-field" for="minNoteSel">
+        <span>Thấp nhất</span>
+        <select id="minNoteSel"></select>
+      </label>
+      <span class="range-sep" aria-hidden="true">→</span>
+      <label class="range-field" for="maxNoteSel">
+        <span>Cao nhất</span>
+        <select id="maxNoteSel"></select>
+      </label>
+    </div>
+    <div class="range-presets" id="rangePresets">
+      <button type="button" class="range-preset" data-range="E2:E6">Guitar</button>
+      <button type="button" class="range-preset" data-range="C3:C6">3 quãng 8</button>
+      <button type="button" class="range-preset" data-range="A0:C8">Piano</button>
+    </div>
+    <p class="note" id="rangeInfo"></p>
+
+    <h3>Quãng tám</h3>
+    <div class="seg" data-set="octave">
+      <button type="button" data-v="fixed">Cố định (4)</button><button type="button" data-v="random">Ngẫu nhiên trong phạm vi</button>
+    </div>
     <h3>Kiểu phát Quãng &amp; Hợp âm</h3>
     <div class="seg" data-set="playStyle">
-      <button data-v="both">Rải + Hòa âm</button>
-      <button data-v="arp">Chỉ rải nốt</button>
-      <button data-v="harm">Vang cùng lúc</button>
+      <button type="button" data-v="both">Rải + Hòa âm</button>
+      <button type="button" data-v="arp">Chỉ rải nốt</button>
+      <button type="button" data-v="harm">Vang cùng lúc</button>
     </div>
+
     <div class="togrow" style="margin-top:14px">
       <span>Xóa trí nhớ âm thanh (Pitch Reset)<small>Phát tạp âm nhẹ trước câu mới để chống đoán tương đối</small></span>
-      <button class="sw" role="switch" data-tog="pitchReset" aria-checked="false" aria-label="Xóa trí nhớ âm thanh"></button>
+      <button type="button" class="sw" role="switch" data-tog="pitchReset" aria-checked="false" aria-label="Xóa trí nhớ âm thanh"></button>
     </div>
     <div class="togrow">
       <span>Xáo trộn vị trí đáp án<small>Nghe bằng tai, không nhớ vị trí nút</small></span>
-      <button class="sw" role="switch" data-tog="shuffle" aria-checked="false" aria-label="Xáo trộn vị trí đáp án"></button>
+      <button type="button" class="sw" role="switch" data-tog="shuffle" aria-checked="false" aria-label="Xáo trộn vị trí đáp án"></button>
     </div>
     <div class="togrow">
       <span>Chế độ khó: ẩn phản hồi<small>Chỉ xem kết quả sau khi hoàn thành</small></span>
-      <button class="sw" role="switch" data-tog="hard" aria-checked="false" aria-label="Chế độ khó"></button>
+      <button type="button" class="sw" role="switch" data-tog="hard" aria-checked="false" aria-label="Chế độ khó"></button>
     </div>
     <p class="note" id="pitchNote">Mặc định A4 = 440 Hz, hệ 12-TET. Đổi nhạc cụ chỉ đổi âm sắc, cao độ giữ nguyên.</p>
   </div>
 </div>
 
-<script src="/js/data.js"></script>
-<script src="/js/audio.js"></script>
-<script src="/js/app.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

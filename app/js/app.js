@@ -5,6 +5,7 @@ const MIN_NOTE_DUR=1;
 const MAX_NOTE_DUR=20;
 const MIN_DUR=1;
 const MAX_DUR=60;
+const CONF_SEP='\u0000';
 const RANGE_PRESETS={
   'E2:E6':[40,88],
   'C3:C6':[48,84],
@@ -81,6 +82,14 @@ function show(id){
   window.scrollTo(0,0);
 }
 
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
 /* ---------- Answer Timer Drain (Top -> Bottom) ---------- */
 function stopQuestionTimer(){
   if(qRaf){
@@ -94,7 +103,7 @@ function syncDrainVisual(ratio, isTimeout = false) {
   if (!el) return;
 
   const r = Math.max(0, Math.min(1, ratio));
-  const remaining = 1 - r; // 1 = vừa bắt đầu (100%), 0 = hết giờ (0%)
+  const remaining = 1 - r;
 
   el.style.setProperty('--drain', `${(r * 100).toFixed(2)}%`);
   el.classList.remove('zone-1', 'zone-2', 'zone-3', 'zone-4', 'done');
@@ -156,7 +165,9 @@ function startQuestionTimer(resetElapsed=true){
 /* ---------- Home & Mode Switcher ---------- */
 function renderModes(){
   document.querySelectorAll('#modeTabs .mbtn').forEach(b=>{
-    b.classList.toggle('act',b.dataset.mode===S.mode);
+    const active=b.dataset.mode===S.mode;
+    b.classList.toggle('act',active);
+    b.setAttribute('aria-selected',String(active));
   });
   $('#modeTip').textContent=MODES[S.mode].tip;
 }
@@ -186,7 +197,7 @@ function stagesHTML(li){
     }
     const best=progress[`${S.mode}-${li}-${si}`];
     const done=best>=80;
-    html+=`<button class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}">${st.chip}${best!=null?`<i>${best}%</i>`:''}</button>`;
+    html+=`<button type="button" class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}">${escapeHtml(st.chip)}${best!=null?`<i>${best}%</i>`:''}</button>`;
   });
   return html+'</div></div></div>';
 }
@@ -198,9 +209,9 @@ function renderHome(){
     const done=l.stages.filter((s,si)=>progress[`${S.mode}-${li}-${si}`]>=80).length;
     const open=openLevel===li;
     return `<article class="lv">
-      <button class="lvhead" data-open="${li}" aria-expanded="${open}">
+      <button type="button" class="lvhead" data-open="${li}" aria-expanded="${open}">
         <span class="lvno">${li+1}</span>
-        <span class="lvtxt"><b>${l.name}</b><small>${l.scaleText}</small></span>
+        <span class="lvtxt"><b>${escapeHtml(l.name)}</b><small>${escapeHtml(l.scaleText)}</small></span>
         <span class="lvprog">${done}/${l.stages.length}</span>
       </button>${open?stagesHTML(li):''}</article>`;
   }).join('');
@@ -229,14 +240,12 @@ function buildDeck(items,total,weak){
     if(weak&&weak.length)items.forEach(n=>{if(weak.includes(n.id))round.push(n)});
     pool=pool.concat(shuffle(round));
   }
-  pool=pool.slice(0,total);
-  for(let i=1;i<pool.length;i++){
-    if(pool[i].id===pool[i-1].id){
-      for(let j=i+1;j<pool.length;j++){
-        if(pool[j].id!==pool[i-1].id&&(i+1>=pool.length||pool[j].id!==pool[i+1].id)){
-          [pool[i],pool[j]]=[pool[j],pool[i]];break;
-        }
-      }
+  // Xáo cả bộ để không đoán được câu kế; chỉ tránh 4 câu giống nhau liên tiếp
+  pool=shuffle(pool.slice(0,total));
+  for(let i=3;i<pool.length;i++){
+    if(pool[i].id===pool[i-1].id&&pool[i].id===pool[i-2].id&&pool[i].id===pool[i-3].id){
+      const j=pool.findIndex((x,k)=>k>i&&x.id!==pool[i].id);
+      if(j>0)[pool[i],pool[j]]=[pool[j],pool[i]];
     }
   }
   return pool;
@@ -259,7 +268,31 @@ function getValidRootsForSpan(span,lo,hi){
   return list;
 }
 
-function buildQuestionAudio(mode,item,useRandomOct){
+function getValidRootsForItem(item,span,lo,hi,keyTierId){
+  const baseRoots=getValidRootsForSpan(span,lo,hi);
+  if(!keyTierId||typeof KEY_TIERS==='undefined'){
+    return{roots:baseRoots,tierLabel:'',preferFlat:false};
+  }
+  const tier=KEY_TIERS.find(t=>t.id===keyTierId);
+  if(!tier)return{roots:baseRoots,tierLabel:'',preferFlat:false};
+
+  const allowed=new Set(tier.pcs);
+  const filtered=baseRoots.filter(r=>
+    item.intervals.every(iv=>allowed.has((((r+iv)%12)+12)%12))
+  );
+  if(filtered.length){
+    return{roots:filtered,tierLabel:tier.label,preferFlat:Boolean(tier.preferFlat)};
+  }
+  return{roots:baseRoots,tierLabel:`${tier.label} (fallback)`,preferFlat:Boolean(tier.preferFlat)};
+}
+
+function formatMidiForTier(midi,preferFlat){
+  const pc=((midi%12)+12)%12;
+  const oct=Math.floor(midi/12)-1;
+  return (preferFlat?FLAT[pc]:SHARP[pc])+oct;
+}
+
+function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null){
   normalizeState();
   const lo=S.minMidi;
   const hi=S.maxMidi;
@@ -268,16 +301,18 @@ function buildQuestionAudio(mode,item,useRandomOct){
   if(mode==='notes'||mode==='challenge'){
     const candidates=getValidMidisForPc(item.pc,lo,hi);
     let midi;
+    // Nốt thấp nhất >= lo đúng cao độ; phạm vi quá hẹp thì vẫn phát đúng tên nốt
+    const nearest=lo+(((item.pc-lo)%12)+12)%12;
     if(useRandomOct){
       midi=candidates.length
         ?candidates[Math.floor(Math.random()*candidates.length)]
-        :Math.max(lo,Math.min(hi,60+item.pc));
+        :nearest;
     }else if(candidates.includes(60+item.pc)){
       midi=60+item.pc;
     }else if(candidates.length){
       midi=candidates[Math.floor(candidates.length/2)];
     }else{
-      midi=Math.max(lo,Math.min(hi,60+item.pc));
+      midi=nearest;
     }
     return{
       rootMidi:midi,
@@ -287,7 +322,9 @@ function buildQuestionAudio(mode,item,useRandomOct){
   }
 
   const maxIv=Math.max(...item.intervals);
-  const validRoots=getValidRootsForSpan(maxIv,lo,hi);
+  const {roots:validRoots,tierLabel,preferFlat}=(mode==='intervals'||mode==='chords')
+    ?getValidRootsForItem(item,maxIv,lo,hi,keyTierId)
+    :{roots:getValidRootsForSpan(maxIv,lo,hi),tierLabel:'',preferFlat:false};
 
   let rootMidi;
   if(validRoots.length){
@@ -303,8 +340,9 @@ function buildQuestionAudio(mode,item,useRandomOct){
   }
 
   const midis=item.intervals.map(iv=>rootMidi+iv);
-  const noteNames=midis.map(midiToName).join(' – ');
-  const info=`Gốc ${midiToName(rootMidi)} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}] · ngân ${noteDur}s`;
+  const noteNames=midis.map(m=>formatMidiForTier(m,preferFlat)).join(' – ');
+  const tierNote=tierLabel?` · ${tierLabel}`:'';
+  const info=`Gốc ${formatMidiForTier(rootMidi,preferFlat)} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}] · ngân ${noteDur}s${tierNote}`;
 
   if(mode==='scales'){
     const step=Math.min(0.45,Math.max(0.18,noteDur/(midis.length+1)));
@@ -355,6 +393,7 @@ function startQuiz(li,si,weak){
 
   q={
     mode,li,si,items:st.items,
+    keyTier:st.keyTier||null,
     deck:buildDeck(st.items,totalQ,weak),
     N:totalQ,idx:0,log:[],
     locked:false,replays:0,
@@ -424,17 +463,17 @@ function nextQuestion(){
   if(q.idx>=q.N)return finish();
   q.item=q.deck[q.idx];
   const useRandomOct=(q.challenge&&q.challenge.randomOct)||S.octave==='random';
-  const built=buildQuestionAudio(q.mode,q.item,useRandomOct);
+  const built=buildQuestionAudio(q.mode,q.item,useRandomOct,q.keyTier);
   q.rootMidi=built.rootMidi;
   q.events=built.events;
   q.info=built.info;
   q.replays=0;q.locked=false;q.t1=performance.now();
 
-  const shouldShuffle=q.mode==='notes'||q.mode==='challenge'?S.shuffle:S.shuffle;
+  const shouldShuffle=S.shuffle;
   q.options=shouldShuffle?shuffle(q.items.slice()):q.items.slice();
   const isTextBtn=q.mode!=='notes'&&q.mode!=='challenge';
   $('#grid').innerHTML=q.options.map((it,i)=>
-    `<button class="nb ${isTextBtn?'txt-sm':''}" data-i="${i}">${it.label}${it.alt?`<small>${it.alt}</small>`:''}</button>`
+    `<button type="button" class="nb ${isTextBtn?'txt-sm':''}" data-i="${i}">${escapeHtml(it.label)}${it.alt?`<small>${escapeHtml(it.alt)}</small>`:''}</button>`
   ).join('');
 
   $('#fb').className='fb';$('#fb').innerHTML='';
@@ -452,7 +491,7 @@ function nextQuestion(){
   }
 }
 
-$('#orb').addEventListener('click',()=>playCurrent(true));
+$('#orb').addEventListener('click',()=>{if(q)playCurrent(true)});
 $('#grid').addEventListener('click',e=>{
   const b=e.target.closest('.nb');
   if(b)answer(+b.dataset.i);
@@ -481,14 +520,14 @@ function handleTimeout(){
     updateHud();
     if(q.challenge.lives&&q.lives<=0){
       fb.className='fb no';
-      fb.innerHTML=`<div class="m">Hết giờ &amp; hết mạng! Đáp án là ${itemFullName(q.item)}</div><div class="s">${q.info}</div>`;
+      fb.innerHTML=`<div class="m">Hết giờ &amp; hết mạng! Đáp án là ${escapeHtml(itemFullName(q.item))}</div><div class="s">${escapeHtml(q.info)}</div>`;
       q.timer=setTimeout(()=>finish('Bạn đã dùng hết 3 mạng!'),1400);
       return;
     }
   }
 
   fb.className='fb no';
-  fb.innerHTML=`<div class="m">Hết giờ! Đáp án đúng: ${itemFullName(q.item)}</div><div class="s">${q.info}</div><button class="primary" id="nextBtn">Câu tiếp</button>`;
+  fb.innerHTML=`<div class="m">Hết giờ! Đáp án đúng: ${escapeHtml(itemFullName(q.item))}</div><div class="s">${escapeHtml(q.info)}</div><button type="button" class="primary" id="nextBtn">Câu tiếp</button>`;
   $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
 }
 
@@ -527,7 +566,7 @@ function answer(i){
     updateHud();
     if(q.challenge.lives&&q.lives<=0){
       fb.className='fb no';
-      fb.innerHTML=`<div class="m">Hết mạng! Đáp án là ${itemFullName(q.item)}</div><div class="s">${q.info}</div>`;
+      fb.innerHTML=`<div class="m">Hết mạng! Đáp án là ${escapeHtml(itemFullName(q.item))}</div><div class="s">${escapeHtml(q.info)}</div>`;
       q.timer=setTimeout(()=>finish('Bạn đã dùng hết 3 mạng!'),1400);
       return;
     }
@@ -535,31 +574,34 @@ function answer(i){
 
   if(ok){
     fb.className='fb ok';
-    fb.innerHTML=`<div class="m">Chính xác!${q.streak>=3?` 🔥 Chuỗi ${q.streak}`:''}</div><div class="s">${q.info}</div>`;
+    fb.innerHTML=`<div class="m">Chính xác!${q.streak>=3?` 🔥 Chuỗi ${q.streak}`:''}</div><div class="s">${escapeHtml(q.info)}</div>`;
     const delay=q.challenge&&q.challenge.timeLimit?650:1100;
     q.timer=setTimeout(()=>{q.idx++;nextQuestion()},delay);
   }else{
     fb.className='fb no';
-    fb.innerHTML=`<div class="m">Đáp án đúng: ${itemFullName(q.item)}</div><div class="s">Nghe lại để ghi nhớ · ${q.info}</div><button class="primary" id="nextBtn">Câu tiếp</button>`;
+    fb.innerHTML=`<div class="m">Đáp án đúng: ${escapeHtml(itemFullName(q.item))}</div><div class="s">Nghe lại để ghi nhớ · ${escapeHtml(q.info)}</div><button type="button" class="primary" id="nextBtn">Câu tiếp</button>`;
     $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
     playCurrent(false);
   }
 }
 
 /* Tạm dừng */
+function resumeQuiz(){
+  if(!q||$('#pause').hidden)return;
+  q.pausedTotal+=performance.now()-q.pausedAt;
+  $('#pause').hidden=true;
+  q.qLastTick=performance.now();
+  startQuestionTimer(false);
+  playCurrent(false);
+}
+
 $('#pauseBtn').addEventListener('click',()=>{
   if(!q||q.locked)return;
   clearTimeout(q.timer);stopQuestionTimer();stopCur();orbOff();
   q.pausedAt=performance.now();
   $('#pause').hidden=false;
 });
-$('#resumeBtn').addEventListener('click',()=>{
-  q.pausedTotal+=performance.now()-q.pausedAt;
-  $('#pause').hidden=true;
-  q.qLastTick=performance.now();
-  startQuestionTimer(false);
-  playCurrent(false);
-});
+$('#resumeBtn').addEventListener('click',resumeQuiz);
 $('#quitBtn').addEventListener('click',()=>{
   $('#pause').hidden=true;clearTimeout(q.timer);clearInterval(challengeTimer);stopQuestionTimer();syncDrainVisual(0,false);stopCur();orbOff();q=null;
   renderHome();show('home');
@@ -571,6 +613,8 @@ function fmtTime(ms){const s=Math.round(ms/1000);return Math.floor(s/60)+':'+Str
 
 function finish(customReason){
   clearInterval(challengeTimer);
+  clearTimeout(q.timer);
+  q.locked=true;
   stopQuestionTimer();
   syncDrainVisual(0,false);
   stopCur();orbOff();
@@ -584,9 +628,10 @@ function finish(customReason){
   const avgRep=(q.log.reduce((a,x)=>a+x.replays,0)/total).toFixed(1);
   const key=`${q.mode}-${q.li}-${q.si}`;
   const survived=!q.challenge||!q.challenge.lives||q.lives>0;
-  const pass=survived&&acc>=80;
+  const enough=!q.challenge||total>=Math.min(10,q.N);
+  const pass=survived&&enough&&acc>=80;
 
-  if(survived){
+  if(survived&&enough){
     progress[key]=Math.max(progress[key]||0,acc);
     saveState();
   }
@@ -609,14 +654,14 @@ function finish(customReason){
     const h=q.log.filter(x=>x.id===it.id),r=h.filter(x=>x.ok).length;
     const p=h.length?Math.round(r/h.length*100):0;
     if(h.length&&p<80)weak.push(it.id);
-    return `<div class="row"><span class="n" title="${it.label}">${it.label}</span><span class="c">${r}/${h.length}</span><span class="meter"><span class="${p<80?'lo':''}" style="width:${p}%"></span></span><span class="p">${h.length?p+'%':'–'}</span></div>`;
+    return `<div class="row"><span class="n" title="${escapeHtml(it.label)}">${escapeHtml(it.label)}</span><span class="c">${r}/${h.length}</span><span class="meter"><span class="${p<80?'lo':''}" style="width:${p}%"></span></span><span class="p">${h.length?p+'%':'–'}</span></div>`;
   }).join('');
 
   const conf={};
-  q.log.filter(x=>!x.ok).forEach(x=>{const k=x.label+'>'+x.chosen;conf[k]=(conf[k]||0)+1});
+  q.log.filter(x=>!x.ok).forEach(x=>{const k=x.label+CONF_SEP+x.chosen;conf[k]=(conf[k]||0)+1});
   const top=Object.entries(conf).sort((a,b)=>b[1]-a[1]).slice(0,4);
   $('#rConfCard').hidden=!top.length;
-  $('#rConf').innerHTML=top.map(([k,c])=>{const [a,b]=k.split('>');return `<div class="row">Nghe <b>${a}</b>, chọn <b>${b}</b><span style="margin-left:auto;color:var(--muted)">${c} lần</span></div>`}).join('');
+  $('#rConf').innerHTML=top.map(([k,c])=>{const [a,b]=k.split(CONF_SEP);return `<div class="row">Nghe <b>${escapeHtml(a)}</b>, chọn <b>${escapeHtml(b)}</b><span style="margin-left:auto;color:var(--muted)">${c} lần</span></div>`}).join('');
 
   const levels=MODES[q.mode].levels;
   const l=levels[q.li];
@@ -624,7 +669,7 @@ function finish(customReason){
   if(nextSi>=l.stages.length){nextLi++;nextSi=0}
   const hasNext=nextLi<levels.length;
   const acts=[];
-  const A=(id,cls,txt)=>`<button class="${cls}" id="${id}">${txt}</button>`;
+  const A=(id,cls,txt)=>`<button type="button" class="${cls}" id="${id}">${escapeHtml(txt)}</button>`;
   if(pass&&hasNext)acts.push(A('aNext','primary','Chặng tiếp theo'));
   acts.push(A('aAgain',pass&&hasNext?'secondary':'primary','Làm lại chặng này'));
   if(weak.length)acts.push(A('aWeak','secondary','Luyện thêm mục yếu: '+q.items.filter(it=>weak.includes(it.id)).map(it=>it.label).join(', ')));
@@ -648,11 +693,10 @@ function clampFreq(v){
 
 function quickHTML(){
   const refName=midiToName(S.refMidi);
-  const stdHz=Number(standard12TET(S.refMidi).toFixed(2));
   const refPc=((S.refMidi%12)+12)%12;
   const refOct=Math.floor(S.refMidi/12)-1;
 
-  const inst=Object.entries(INSTR).map(([k,v])=>`<button data-inst="${k}" class="${S.instr===k?'act':''}">${v.name}</button>`).join('');
+  const inst=Object.entries(INSTR).map(([k,v])=>`<button type="button" data-inst="${k}" class="${S.instr===k?'act':''}">${escapeHtml(v.name)}</button>`).join('');
   const pcOpts=SHARP.map((s,i)=>`<option value="${i}" ${i===refPc?'selected':''}>${s}</option>`).join('');
   const octOpts=[2,3,4,5,6].map(o=>`<option value="${o}" ${o===refOct?'selected':''}>Quãng ${o}</option>`).join('');
 
@@ -663,19 +707,17 @@ function quickHTML(){
       <select data-ref-oct aria-label="Chọn quãng tám tham chiếu">${octOpts}</select>
     </div>
     <div class="hzrow">
-      <button data-hz-step="-1" aria-label="Giảm 1 Hz">−</button>
+      <button type="button" data-hz-step="-1" aria-label="Giảm 1 Hz">−</button>
       <div class="hzbox">
         <input class="hzinput" type="number" step="0.01" min="20" max="4000" value="${S.refFreq}" data-hz-input aria-label="Nhập tần số Hz">
         <span>Hz</span>
       </div>
-      <button data-hz-step="1" aria-label="Tăng 1 Hz">+</button>
+      <button type="button" data-hz-step="1" aria-label="Tăng 1 Hz">+</button>
     </div>
     <div class="seg wrap" style="margin-top:8px">
-      <button data-hz-preset="440" class="${S.refFreq===440?'act':''}">440 Hz</button>
-      <button data-hz-preset="432" class="${S.refFreq===432?'act':''}">432 Hz</button>
-      <button data-hz-preset="${stdHz}" class="${Math.abs(S.refFreq-stdHz)<0.01?'act':''}">Chuẩn ${refName} (${stdHz})</button>
+      ${[440,432].map(a4=>{const hz=Number((a4*Math.pow(2,(S.refMidi-69)/12)).toFixed(2));return `<button type="button" data-hz-preset="${hz}" class="${Math.abs(S.refFreq-hz)<0.01?'act':''}">A4 = ${a4} Hz</button>`}).join('')}
     </div>
-    <button class="ghost" data-preview>Nghe thử ${refName} (${S.refFreq} Hz)</button>`;
+    <button type="button" class="ghost" data-preview>Nghe thử ${refName} (${S.refFreq} Hz)</button>`;
 }
 
 function syncPitchNote(){
@@ -786,7 +828,7 @@ document.addEventListener('input',e=>{
     const parsed=Number(hzInp.value);
     if(Number.isFinite(parsed)&&parsed>=20&&parsed<=4000){
       S.refFreq=Math.round(parsed*100)/100;
-      saveState();syncPitchNote();
+      syncPitchNote();
       const otherContainer=hzInp.closest('#sheetQuick')?$('#quick'):$('#sheetQuick');
       const otherInput=otherContainer.querySelector('[data-hz-input]');
       if(otherInput&&document.activeElement!==otherInput)otherInput.value=hzInp.value;
@@ -935,10 +977,13 @@ $('#sheet').addEventListener('click',e=>{
   if(e.target===$('#sheet'))closeSheet();
 });
 $('#pause').addEventListener('click',e=>{
-  if(e.target===$('#pause'))$('#pause').hidden=true;
+  if(e.target===$('#pause'))resumeQuiz();
 });
 
 /* Khởi tạo */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 initDurControl();
 initRangeControls();
 renderHome();

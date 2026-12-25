@@ -56,15 +56,16 @@ function distCurve(){
 }
 
 function stopCur(){
-  if(!activeVoices.length)return;
+  if(!ctx||!activeVoices.length)return;
   const t=ctx.currentTime;
-  activeVoices.forEach(v=>{
+  const voices=activeVoices;
+  activeVoices=[];
+  voices.forEach(v=>{
     try{
       v.fade.gain.setTargetAtTime(0,t,.02);
       v.srcs.forEach(s=>{try{s.stop(t+.2)}catch(e){}});
     }catch(e){}
   });
-  activeVoices=[];
 }
 
 function freqOf(midi){
@@ -160,7 +161,7 @@ function playSequence(events,key){
 /* Xóa trí nhớ âm thanh ngắn hạn bằng tạp âm lọc mềm */
 function playPitchReset(){
   ensureCtx();
-  if(ctx.state!=='running')return 0;
+  if(!ctx||ctx.state!=='running')return 0;
   const dur=0.28,t=ctx.currentTime+.02;
   const len=Math.floor(ctx.sampleRate*dur);
   const buf=ctx.createBuffer(1,len,ctx.sampleRate);
@@ -183,13 +184,14 @@ function playPitchReset(){
 }
 
 function orbOn(ms){
-  const o=$('#orb');o.classList.add('on');
+  const o=$('#orb');if(!o)return;
+  o.classList.add('on');
   clearTimeout(orbTimer);orbTimer=setTimeout(()=>o.classList.remove('on'),ms);
 }
 
 function orbOff(){
   clearTimeout(orbTimer);
-  $('#orb').classList.remove('on');
+  const o=$('#orb');if(o)o.classList.remove('on');
 }
 
 function playCurrent(manual){

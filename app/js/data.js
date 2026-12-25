@@ -67,6 +67,14 @@ const NOTE_LEVELS=[
   return l;
 });
 
+/* =================== TẦNG KHÓA BIỂU (QUÃNG & HỢP ÂM) =================== */
+const KEY_TIERS=[
+  {id:'nat',   label:'Tự nhiên (0 dấu)', pcs:[0,2,4,5,7,9,11],       preferFlat:false},
+  {id:'bb',    label:'Thêm B♭ (1 giáng)',  pcs:[0,2,4,5,7,9,10,11],    preferFlat:true},
+  {id:'fsharp',label:'Thêm F♯ (1 thăng)',  pcs:[0,1,2,4,5,6,7,9,11],   preferFlat:false},
+  {id:'eb_gs', label:'Mở rộng E♭ / G♯',   pcs:[0,1,2,3,4,5,6,7,8,9,10,11],preferFlat:true}
+];
+
 /* =================== CHẾ ĐỘ 2: QUÃNG (INTERVALS) =================== */
 const ALL_INTERVALS=[
   {id:'P1',label:'P1',alt:'Đồng âm (0)',intervals:[0,0]},
@@ -88,36 +96,36 @@ const ivPick=ids=>ids.map(id=>ALL_INTERVALS.find(x=>x.id===id));
 const INTERVAL_LEVELS=[
   {
     name:'Quãng Thuận Cơ Bản',
-    scaleText:'P4 · P5 · P8 · M3 · m3',
+    scaleText:'P4 · P5 · P8 · M3 · m3 (Tầng khóa biểu)',
     stages:[
-      {size:3,title:'Quãng đúng: P4 · P5 · P8',chip:'P4 P5 P8',items:ivPick(['P4','P5','P8'])},
-      {size:2,title:'Quãng ba: m3 · M3',chip:'m3 M3',items:ivPick(['m3','M3'])},
-      {size:5,full:true,title:'Tổng hợp thuận cơ bản',chip:'5 quãng',items:ivPick(['m3','M3','P4','P5','P8'])}
+      {size:3,title:'Quãng đúng: P4 · P5 · P8',chip:'P4 P5 P8',keyTier:'nat',items:ivPick(['P4','P5','P8'])},
+      {size:2,title:'Quãng ba: m3 · M3 (Tự nhiên)',chip:'m3 M3',keyTier:'nat',items:ivPick(['m3','M3'])},
+      {size:5,full:true,title:'Tổng hợp thuận cơ bản',chip:'5 quãng',keyTier:'bb',items:ivPick(['m3','M3','P4','P5','P8'])}
     ]
   },
   {
     name:'Quãng Liền Bậc & Quãng Sáu',
     scaleText:'m2 · M2 · m6 · M6',
     stages:[
-      {size:2,title:'Quãng hai: m2 · M2',chip:'m2 M2',items:ivPick(['m2','M2'])},
-      {size:2,title:'Quãng sáu: m6 · M6',chip:'m6 M6',items:ivPick(['m6','M6'])},
-      {size:4,full:true,title:'Tổng hợp quãng 2 & 6',chip:'4 quãng',items:ivPick(['m2','M2','m6','M6'])}
+      {size:2,title:'Quãng hai: m2 · M2',chip:'m2 M2',keyTier:'nat',items:ivPick(['m2','M2'])},
+      {size:2,title:'Quãng sáu: m6 · M6',chip:'m6 M6',keyTier:'bb',items:ivPick(['m6','M6'])},
+      {size:4,full:true,title:'Tổng hợp quãng 2 & 6',chip:'4 quãng',keyTier:'fsharp',items:ivPick(['m2','M2','m6','M6'])}
     ]
   },
   {
     name:'Quãng Nghịch & Tam Cung',
     scaleText:'TT (Tritone) · m7 · M7',
     stages:[
-      {size:3,full:true,title:'TT · m7 · M7',chip:'TT m7 M7',items:ivPick(['TT','m7','M7'])}
+      {size:3,full:true,title:'TT · m7 · M7',chip:'TT m7 M7',keyTier:'fsharp',items:ivPick(['TT','m7','M7'])}
     ]
   },
   {
     name:'Toàn Bộ 13 Quãng (1 Quãng Tám)',
     scaleText:'Từ Đồng âm (P1) đến Quãng 8 (P8)',
     stages:[
-      {size:7,title:'Nửa quãng tám đầu (P1 → TT)',chip:'P1 → TT',items:ivPick(['P1','m2','M2','m3','M3','P4','TT'])},
-      {size:6,title:'Nửa quãng tám sau (P5 → P8)',chip:'P5 → P8',items:ivPick(['P5','m6','M6','m7','M7','P8'])},
-      {size:13,full:true,title:'Thử thách toàn bộ 13 quãng',chip:'13 quãng',items:ALL_INTERVALS}
+      {size:7,title:'Nửa quãng tám đầu (P1 → TT)',chip:'P1 → TT',keyTier:'bb',items:ivPick(['P1','m2','M2','m3','M3','P4','TT'])},
+      {size:6,title:'Nửa quãng tám sau (P5 → P8)',chip:'P5 → P8',keyTier:'fsharp',items:ivPick(['P5','m6','M6','m7','M7','P8'])},
+      {size:13,full:true,title:'Thử thách toàn bộ 13 quãng',chip:'13 quãng',keyTier:'eb_gs',items:ALL_INTERVALS}
     ]
   }
 ];
@@ -144,31 +152,31 @@ const CHORD_LEVELS=[
     name:'Hợp Âm Ba (Triads)',
     scaleText:'Major · Minor · Dim · Aug',
     stages:[
-      {size:2,title:'Trưởng & Thứ: Major · Minor',chip:'Maj / Min',items:chPick(['Maj','Min'])},
-      {size:4,full:true,title:'4 loại hợp âm ba cơ bản',chip:'Maj Min Dim Aug',items:chPick(['Maj','Min','Dim','Aug'])}
+      {size:2,title:'Trưởng & Thứ: Major · Minor',chip:'Maj / Min',keyTier:'nat',items:chPick(['Maj','Min'])},
+      {size:4,full:true,title:'4 loại hợp âm ba cơ bản',chip:'Maj Min Dim Aug',keyTier:'bb',items:chPick(['Maj','Min','Dim','Aug'])}
     ]
   },
   {
     name:'Hợp Âm Treo & Màu Sắc',
     scaleText:'Major · Minor · Sus2 · Sus4 · add9',
     stages:[
-      {size:3,title:'Major · Sus2 · Sus4',chip:'Maj Sus2 Sus4',items:chPick(['Maj','Sus2','Sus4'])},
-      {size:5,full:true,title:'Tổng hợp Triads & Sus/Add9',chip:'5 hợp âm',items:chPick(['Maj','Min','Sus2','Sus4','Add9'])}
+      {size:3,title:'Major · Sus2 · Sus4',chip:'Maj Sus2 Sus4',keyTier:'nat',items:chPick(['Maj','Sus2','Sus4'])},
+      {size:5,full:true,title:'Tổng hợp Triads & Sus/Add9',chip:'5 hợp âm',keyTier:'fsharp',items:chPick(['Maj','Min','Sus2','Sus4','Add9'])}
     ]
   },
   {
     name:'Hợp Âm Bảy (7th Chords)',
     scaleText:'Maj7 · 7 · m7 · m7♭5 · dim7',
     stages:[
-      {size:3,title:'Cơ bản: Maj7 · 7 · m7',chip:'Maj7 / 7 / m7',items:chPick(['Maj7','Dom7','Min7'])},
-      {size:5,full:true,title:'Toàn bộ 5 hợp âm bảy',chip:'5 hợp âm 7',items:chPick(['Maj7','Dom7','Min7','m7b5','Dim7'])}
+      {size:3,title:'Cơ bản: Maj7 · 7 · m7',chip:'Maj7 / 7 / m7',keyTier:'bb',items:chPick(['Maj7','Dom7','Min7'])},
+      {size:5,full:true,title:'Toàn bộ 5 hợp âm bảy',chip:'5 hợp âm 7',keyTier:'eb_gs',items:chPick(['Maj7','Dom7','Min7','m7b5','Dim7'])}
     ]
   },
   {
     name:'Tổng Hợp 12 Hợp Âm',
     scaleText:'Tất cả Triads, Sus & 7th Chords',
     stages:[
-      {size:12,full:true,title:'Toàn bộ 12 loại hợp âm',chip:'12 hợp âm',items:ALL_CHORDS}
+      {size:12,full:true,title:'Toàn bộ 12 loại hợp âm',chip:'12 hợp âm',keyTier:'eb_gs',items:ALL_CHORDS}
     ]
   }
 ];
@@ -259,13 +267,13 @@ const MODES={
   },
   intervals:{
     name:'Quãng',
-    tip:'Luyện nhận diện khoảng cách cao độ giữa 2 nốt. Bạn có thể chọn phát rải từng nốt hoặc vang cùng lúc trong phần Cài đặt.',
+    tip:'Luyện nhận diện khoảng cách cao độ giữa 2 nốt theo tầng khóa biểu. Bạn có thể chọn phát rải từng nốt hoặc vang cùng lúc trong phần Cài đặt.',
     hint:'Nghe và chọn tên quãng',
     levels:INTERVAL_LEVELS
   },
   chords:{
     name:'Hợp âm',
-    tip:'Nghe màu sắc hòa âm (Trưởng, Thứ, Giảm, Tăng, Hợp âm 7...) để phân biệt cấu trúc hợp âm bất kể nốt gốc.',
+    tip:'Nghe màu sắc hòa âm theo tầng khóa biểu để phân biệt cấu trúc hợp âm bất kể nốt gốc.',
     hint:'Nghe và chọn loại hợp âm',
     levels:CHORD_LEVELS
   },
