@@ -79,13 +79,17 @@ html, body {
 
 body {
   font-family:
-    "Avenir Next",
-    "SF Pro Rounded",
+    "Be Vietnam Pro",
+    "SF Pro Text",
     "Segoe UI",
+    Roboto,
+    "Noto Sans",
     system-ui,
+    -apple-system,
     sans-serif;
 
   color: var(--ink);
+  text-rendering: optimizeLegibility;
 
   background:
     radial-gradient(circle at 10% 5%,
@@ -103,6 +107,11 @@ body {
 button, input, select {
   font: inherit;
   color: inherit;
+}
+
+select option {
+  background: var(--bg1);
+  color: var(--ink);
 }
 
 button {
@@ -148,8 +157,8 @@ h1 {
   font-size: clamp(26px,6vw,34px);
   line-height: 1.15;
   margin: 0;
-  font-weight: 850;
-  letter-spacing: -.04em;
+  font-weight: 900;
+  letter-spacing: -.035em;
 
   display: flex;
   align-items: center;
@@ -223,7 +232,7 @@ h1 {
   border-radius: 14px;
 
   padding: 10px 14px;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 13px;
   white-space: nowrap;
 
@@ -314,7 +323,7 @@ h1 {
   display: grid;
   place-items: center;
 
-  font-weight: 850;
+  font-weight: 800;
   color: white;
 
   background: linear-gradient(
@@ -363,7 +372,7 @@ h1 {
 
 .gl {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -380,7 +389,7 @@ h1 {
   border-radius: 14px;
 
   padding: 10px 13px;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 14px;
 
   display: flex;
@@ -413,6 +422,16 @@ h1 {
 }
 
 /* ---------- 4. QUIZ ---------- */
+
+#quiz {
+  position: relative;
+  isolation: isolate;
+}
+
+#quiz > :not(.ans-drain) {
+  position: relative;
+  z-index: 1;
+}
 
 .qhead {
   display: flex;
@@ -474,7 +493,7 @@ h1 {
 
 .cnt {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--muted);
   text-align: right;
 }
@@ -533,6 +552,7 @@ h1 {
 }
 
 .orb .gl2 {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   font-size: clamp(46px,9vw,60px);
   line-height: 1;
 }
@@ -598,7 +618,7 @@ h1 {
 
 .fb .m {
   font-size: 20px;
-  font-weight: 850;
+  font-weight: 800;
 }
 
 .fb .s {
@@ -653,7 +673,7 @@ h1 {
   border-radius: 16px;
 
   padding: 13px 20px;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 16px;
 
   transition: .2s ease;
@@ -770,7 +790,7 @@ h1 {
 
 .verdict {
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 700;
   margin: 8px 0 16px;
 }
 
@@ -794,7 +814,7 @@ h1 {
 .kpi b {
   display: block;
   font-size: 22px;
-  font-weight: 850;
+  font-weight: 800;
 }
 
 .kpi span {
@@ -875,7 +895,7 @@ h1 {
 .row .p {
   width: 44px;
   text-align: right;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 14px;
 }
 
@@ -949,7 +969,7 @@ h1 {
 
 .sheethead b {
   font-size: 21px;
-  font-weight: 850;
+  font-weight: 800;
 }
 
 /* ---------- Segmented Controls ---------- */
@@ -971,7 +991,7 @@ h1 {
   border-radius: 13px;
 
   padding: 10px;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 13px;
 
   transition: .2s ease;
@@ -1066,7 +1086,7 @@ h1 {
   font-size: 14px;
   margin: 15px 0 9px;
   color: var(--muted);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .qh:first-child {
@@ -1511,45 +1531,6 @@ h1 {
   color: var(--muted);
   font-size: 14px;
 }
-
-const MIN_DUR = 1;
-const MAX_DUR = 60;
-
-function clampDur(v, fallback = 10) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(MAX_DUR, Math.max(MIN_DUR, Math.round(n * 10) / 10));
-}
-
-// Trong document.addEventListener('click', ...)
-const ds = e.target.closest('[data-dur-step]');
-if (ds) {
-  S.dur = clampDur(S.dur + Number(ds.dataset.durStep), 10);
-  saveState();
-  renderDurUI();
-  return;
-}
-
-function initDurControl() {
-  const inp = $('#durInput');
-  if (!inp) return;
-  const commit = () => {
-    S.dur = clampDur(inp.value, S.dur);
-    saveState();
-    renderDurUI();
-  };
-  inp.addEventListener('change', commit);
-  inp.addEventListener('blur', commit);
-}
-
-function renderDurUI() {
-  S.dur = clampDur(S.dur, 10);
-  const inp = $('#durInput');
-  if (inp && document.activeElement !== inp) inp.value = String(S.dur);
-}
-
-
-
 
 /* ---------- Answer Timer Drain: 4 Zones ---------- */
 .ans-drain {
