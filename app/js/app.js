@@ -1,35 +1,201 @@
-const S={instr:'piano',refMidi:69,refFreq:440,N:25,dur:2.5,octave:'fixed',shuffle:false,hard:false};
+const STORAGE_KEY='ppt_v2_state';
+const MIN_ALLOWED_MIDI=21;  // A0
+const MAX_ALLOWED_MIDI=108; // C8
+const MIN_NOTE_DUR=1;
+const MAX_NOTE_DUR=20;
+const MIN_DUR=1;
+const MAX_DUR=60;
+const RANGE_PRESETS={
+  'E2:E6':[40,88],
+  'C3:C6':[48,84],
+  'A0:C8':[21,108]
+};
+
+const S={
+  mode:'notes',
+  instr:'piano',
+  refMidi:69,
+  refFreq:440,
+  N:25,
+  noteDur:3,
+  dur:10,
+  octave:'fixed',
+  minMidi:48,
+  maxMidi:84,
+  playStyle:'both',
+  pitchReset:false,
+  shuffle:false,
+  hard:false
+};
 const progress={};
 let openLevel=0;
 let q=null;
+let challengeTimer=null;
+let qRaf=null;
 const $=s=>document.querySelector(s);
+
+function clampMidi(v,fallback){
+  const n=Number(v);
+  if(!Number.isFinite(n))return fallback;
+  return Math.min(MAX_ALLOWED_MIDI,Math.max(MIN_ALLOWED_MIDI,Math.round(n)));
+}
+
+function clampNoteDur(v,fallback=3){
+  const n=Number(v);
+  if(!Number.isFinite(n))return fallback;
+  return Math.min(MAX_NOTE_DUR,Math.max(MIN_NOTE_DUR,Math.round(n)));
+}
+
+function clampDur(v,fallback=10){
+  const n=Number(v);
+  if(!Number.isFinite(n))return fallback;
+  return Math.min(MAX_DUR,Math.max(MIN_DUR,Math.round(n)));
+}
+
+function normalizeState(){
+  S.minMidi=clampMidi(S.minMidi,48);
+  S.maxMidi=clampMidi(S.maxMidi,84);
+  if(S.minMidi>S.maxMidi)S.maxMidi=S.minMidi;
+  S.noteDur=clampNoteDur(S.noteDur,3);
+  S.dur=clampDur(S.dur,10);
+}
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw)return;
+    const saved=JSON.parse(raw);
+    if(saved.S)Object.assign(S,saved.S);
+    if(saved.progress)Object.assign(progress,saved.progress);
+  }catch(e){}
+  normalizeState();
+}
+function saveState(){
+  normalizeState();
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({S,progress}))}catch(e){}
+}
+loadState();
 
 function show(id){
   ['home','quiz','result'].forEach(s=>$('#'+s).hidden=s!==id);
   window.scrollTo(0,0);
 }
 
-/* ---------- Home ---------- */
+/* ---------- Answer Timer Drain (Top -> Bottom) ---------- */
+function stopQuestionTimer(){
+  if(qRaf){
+    cancelAnimationFrame(qRaf);
+    qRaf=null;
+  }
+}
+
+function syncDrainVisual(ratio, isTimeout = false) {
+  const el = $('#ansDrain');
+  if (!el) return;
+
+  const r = Math.max(0, Math.min(1, ratio));
+  const remaining = 1 - r; // 1 = vừa bắt đầu (100%), 0 = hết giờ (0%)
+
+  el.style.setProperty('--drain', `${(r * 100).toFixed(2)}%`);
+  el.classList.remove('zone-1', 'zone-2', 'zone-3', 'zone-4', 'done');
+
+  if (isTimeout || r >= 1) {
+    el.classList.add('done');
+    return;
+  }
+
+  if (remaining > 0.75) {
+    el.classList.add('zone-1');
+  } else if (remaining > 0.5) {
+    el.classList.add('zone-2');
+  } else if (remaining > 0.25) {
+    el.classList.add('zone-3');
+  } else {
+    el.classList.add('zone-4');
+  }
+}
+
+function renderQuestionHint(){
+  if(!q||q.locked)return;
+  $('#hint').textContent=MODES[q.mode].hint;
+}
+
+function startQuestionTimer(resetElapsed=true){
+  stopQuestionTimer();
+  if(!q)return;
+  const totalMs=Math.max(1000,S.dur*1000);
+  if(resetElapsed){
+    q.qElapsedMs=0;
+    syncDrainVisual(0,false);
+  }
+  q.qLastTick=performance.now();
+  renderQuestionHint();
+
+  const tick=now=>{
+    if(!q||q.locked)return;
+    if($('#pause').hidden){
+      q.qElapsedMs+=now-q.qLastTick;
+    }
+    q.qLastTick=now;
+
+    const ratio=q.qElapsedMs/totalMs;
+    syncDrainVisual(ratio,false);
+
+    if(q.qElapsedMs>=totalMs){
+      stopQuestionTimer();
+      syncDrainVisual(1,true);
+      handleTimeout();
+      return;
+    }
+    qRaf=requestAnimationFrame(tick);
+  };
+
+  qRaf=requestAnimationFrame(tick);
+}
+
+/* ---------- Home & Mode Switcher ---------- */
+function renderModes(){
+  document.querySelectorAll('#modeTabs .mbtn').forEach(b=>{
+    b.classList.toggle('act',b.dataset.mode===S.mode);
+  });
+  $('#modeTip').textContent=MODES[S.mode].tip;
+}
+
+$('#modeTabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mode]');
+  if(!b)return;
+  S.mode=b.dataset.mode;
+  openLevel=0;
+  saveState();
+  renderModes();
+  renderHome();
+});
+
 function stagesHTML(li){
-  const l=LEVELS[li];
+  const levels=MODES[S.mode].levels;
+  const l=levels[li];
   let html='<div class="stages">',lastSize=null;
   l.stages.forEach((st,si)=>{
     if(st.size!==lastSize){
       if(lastSize!==null)html+='</div></div>';
-      html+=`<div class="grp"><div class="gl">${st.full?(l.chromatic?'Toàn bộ 12 nốt':'Cả âm giai'):st.size+' nốt'}</div><div class="chips">`;
+      const grpLabel=S.mode==='notes'
+        ?(st.full?(l.chromatic?'Toàn bộ 12 nốt':'Cả âm giai'):st.size+' nốt')
+        :(st.full?'Thử thách tổng hợp':`${st.size} lựa chọn`);
+      html+=`<div class="grp"><div class="gl">${grpLabel}</div><div class="chips">`;
       lastSize=st.size;
     }
-    const best=progress[li+'-'+si];
+    const best=progress[`${S.mode}-${li}-${si}`];
     const done=best>=80;
-    const lab=st.full?(l.chromatic?'12 nốt':'Cả âm giai'):st.notes.map(n=>n.label).join(' ');
-    html+=`<button class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}">${lab}${best!=null?`<i>${best}%</i>`:''}</button>`;
+    html+=`<button class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}">${st.chip}${best!=null?`<i>${best}%</i>`:''}</button>`;
   });
   return html+'</div></div></div>';
 }
 
 function renderHome(){
-  $('#levels').innerHTML=LEVELS.map((l,li)=>{
-    const done=l.stages.filter((s,si)=>progress[li+'-'+si]>=80).length;
+  renderModes();
+  const levels=MODES[S.mode].levels;
+  $('#levels').innerHTML=levels.map((l,li)=>{
+    const done=l.stages.filter((s,si)=>progress[`${S.mode}-${li}-${si}`]>=80).length;
     const open=openLevel===li;
     return `<article class="lv">
       <button class="lvhead" data-open="${li}" aria-expanded="${open}">
@@ -47,7 +213,7 @@ $('#levels').addEventListener('click',e=>{
   if(c)startQuiz(+c.dataset.lv,+c.dataset.st);
 });
 
-/* ---------- Quiz ---------- */
+/* ---------- Quiz & Audio Events Builder ---------- */
 function shuffle(a){
   for(let i=a.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
@@ -56,18 +222,18 @@ function shuffle(a){
   return a;
 }
 
-function buildDeck(notes,total,weak){
+function buildDeck(items,total,weak){
   let pool=[];
   while(pool.length<total){
-    let round=notes.slice();
-    if(weak&&weak.length)notes.forEach(n=>{if(weak.includes(n.pc))round.push(n)});
+    let round=items.slice();
+    if(weak&&weak.length)items.forEach(n=>{if(weak.includes(n.id))round.push(n)});
     pool=pool.concat(shuffle(round));
   }
   pool=pool.slice(0,total);
   for(let i=1;i<pool.length;i++){
-    if(pool[i].pc===pool[i-1].pc){
+    if(pool[i].id===pool[i-1].id){
       for(let j=i+1;j<pool.length;j++){
-        if(pool[j].pc!==pool[i-1].pc&&(i+1>=pool.length||pool[j].pc!==pool[i+1].pc)){
+        if(pool[j].id!==pool[i-1].id&&(i+1>=pool.length||pool[j].id!==pool[i+1].id)){
           [pool[i],pool[j]]=[pool[j],pool[i]];break;
         }
       }
@@ -76,22 +242,179 @@ function buildDeck(notes,total,weak){
   return pool;
 }
 
+function getValidMidisForPc(pc,lo,hi){
+  const list=[];
+  const normPc=((pc%12)+12)%12;
+  for(let m=lo;m<=hi;m++){
+    if(((m%12)+12)%12===normPc)list.push(m);
+  }
+  return list;
+}
+
+function getValidRootsForSpan(span,lo,hi){
+  const list=[];
+  for(let r=lo;r<=hi-span;r++){
+    list.push(r);
+  }
+  return list;
+}
+
+function buildQuestionAudio(mode,item,useRandomOct){
+  normalizeState();
+  const lo=S.minMidi;
+  const hi=S.maxMidi;
+  const noteDur=S.noteDur;
+
+  if(mode==='notes'||mode==='challenge'){
+    const candidates=getValidMidisForPc(item.pc,lo,hi);
+    let midi;
+    if(useRandomOct){
+      midi=candidates.length
+        ?candidates[Math.floor(Math.random()*candidates.length)]
+        :Math.max(lo,Math.min(hi,60+item.pc));
+    }else if(candidates.includes(60+item.pc)){
+      midi=60+item.pc;
+    }else if(candidates.length){
+      midi=candidates[Math.floor(candidates.length/2)];
+    }else{
+      midi=Math.max(lo,Math.min(hi,60+item.pc));
+    }
+    return{
+      rootMidi:midi,
+      events:[{midi,offset:0,dur:noteDur,gain:1}],
+      info:`${item.label}${octName(midi)} · ${freqOf(midi).toFixed(2)} Hz · ngân ${noteDur}s`
+    };
+  }
+
+  const maxIv=Math.max(...item.intervals);
+  const validRoots=getValidRootsForSpan(maxIv,lo,hi);
+
+  let rootMidi;
+  if(validRoots.length){
+    if(useRandomOct){
+      rootMidi=validRoots[Math.floor(Math.random()*validRoots.length)];
+    }else{
+      const pref=validRoots.filter(r=>r>=60&&r<=71);
+      const pool=pref.length?pref:validRoots;
+      rootMidi=pool[Math.floor(Math.random()*pool.length)];
+    }
+  }else{
+    rootMidi=lo;
+  }
+
+  const midis=item.intervals.map(iv=>rootMidi+iv);
+  const noteNames=midis.map(midiToName).join(' – ');
+  const info=`Gốc ${midiToName(rootMidi)} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}] · ngân ${noteDur}s`;
+
+  if(mode==='scales'){
+    const step=Math.min(0.45,Math.max(0.18,noteDur/(midis.length+1)));
+    const events=midis.map((m,idx)=>({
+      midi:m,
+      offset:idx*step,
+      dur:idx===midis.length-1?Math.max(step*2.4,noteDur-idx*step):step*1.15,
+      gain:0.95
+    }));
+    return{rootMidi,events,info};
+  }
+
+  const gainScale=midis.length>1?Math.min(0.95,1.6/Math.sqrt(midis.length)):1;
+  const events=[];
+  if(S.playStyle==='harm'){
+    midis.forEach(m=>events.push({midi:m,offset:0,dur:noteDur,gain:gainScale}));
+  }else if(S.playStyle==='arp'){
+    const gap=mode==='intervals'?0.42:0.24;
+    midis.forEach((m,idx)=>events.push({
+      midi:m,
+      offset:idx*gap,
+      dur:Math.max(0.6,noteDur-idx*gap),
+      gain:0.95
+    }));
+  }else{
+    const gap=mode==='intervals'?0.34:0.18;
+    const arpEnd=midis.length*gap+0.15;
+    midis.forEach((m,idx)=>events.push({midi:m,offset:idx*gap,dur:0.55,gain:0.9}));
+    midis.forEach(m=>events.push({
+      midi:m,
+      offset:arpEnd,
+      dur:Math.max(0.8,noteDur-arpEnd),
+      gain:gainScale
+    }));
+  }
+  return{rootMidi,events,info};
+}
+
 function startQuiz(li,si,weak){
   ensureCtx();
-  const l=LEVELS[li],st=l.stages[si];
-  q={li,si,notes:st.notes,deck:buildDeck(st.notes,S.N,weak),N:S.N,idx:0,log:[],
-     locked:false,replays:0,t0:performance.now(),pausedAt:0,pausedTotal:0,timer:null,hard:S.hard,weak};
-  $('#qLevel').textContent=`Level ${li+1} · ${l.name}`;
-  $('#qStage').textContent=st.full?(l.chromatic?'Toàn bộ 12 nốt':'Cả âm giai'):`${st.size} nốt: ${st.notes.map(n=>n.label).join(' ')}`;
-  const n=st.notes.length;
-  $('#grid').style.gridTemplateColumns=`repeat(${n<=3?n:n===4?2:n<=6?3:4},1fr)`;
+  clearInterval(challengeTimer);
+  stopQuestionTimer();
+  syncDrainVisual(0,false);
+  const mode=S.mode;
+  const l=MODES[mode].levels[li],st=l.stages[si];
+  const ch=st.challenge||null;
+  const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:S.N;
+
+  q={
+    mode,li,si,items:st.items,
+    deck:buildDeck(st.items,totalQ,weak),
+    N:totalQ,idx:0,log:[],
+    locked:false,replays:0,
+    t0:performance.now(),pausedAt:0,pausedTotal:0,
+    timer:null,hard:ch?false:S.hard,weak,
+    challenge:ch,
+    lives:ch&&ch.lives?ch.lives:0,
+    maxLives:ch&&ch.lives?ch.lives:0,
+    timeLeft:ch&&ch.timeLimit?ch.timeLimit:0,
+    qElapsedMs:0,
+    qLastTick:0,
+    streak:0,bestStreak:0
+  };
+
+  $('#qLevel').textContent=`${MODES[mode].name} · ${l.name}`;
+  $('#qStage').textContent=st.title;
+  $('#orbIcon').textContent=mode==='chords'?'♫':mode==='scales'?'🎼':mode==='challenge'?'🔥':'♪';
+
+  const n=st.items.length;
+  const cols=mode==='notes'||mode==='challenge'?(n<=3?n:n===4?2:n<=6?3:4):(n<=3?n:n<=6?2:3);
+  $('#grid').style.gridTemplateColumns=`repeat(${cols},1fr)`;
+
+  $('#hud').hidden=!ch;
+  if(ch){
+    updateHud();
+    if(ch.timeLimit){
+      challengeTimer=setInterval(()=>{
+        if(!q||!$('#pause').hidden)return;
+        q.timeLeft--;
+        updateHud();
+        if(q.timeLeft<=0){
+          clearInterval(challengeTimer);
+          stopQuestionTimer();
+          finish('Hết thời gian thử thách!');
+        }
+      },1000);
+    }
+  }
+
   show('quiz');
   nextQuestion();
 }
 
-function noteName(n){return n.alt?`${n.label}/${n.alt}`:n.label}
+function updateHud(){
+  if(!q||!q.challenge)return;
+  const ch=q.challenge;
+  $('#hudLives').textContent=ch.lives?('❤️'.repeat(q.lives)+'🖤'.repeat(Math.max(0,q.maxLives-q.lives))):'♾️ Vô hạn mạng';
+  $('#hudStreak').textContent=`Chuỗi: ${q.streak}`;
+  $('#hudTimer').textContent=ch.timeLimit?`⏱ ${q.timeLeft}s`:'⏱ Tự do';
+}
+
+function itemFullName(it){return it.alt?`${it.label} (${it.alt})`:it.label}
 
 function updateProgress(){
+  if(q.challenge&&q.challenge.timeLimit&&!q.challenge.lives){
+    const pct=Math.max(0,(q.timeLeft/q.challenge.timeLimit)*100);
+    $('#barFill').style.width=pct+'%';
+    $('#cnt').textContent=`Đã trả lời: ${q.log.length} câu`;
+    return;
+  }
   const done=q.idx+(q.locked?1:0);
   $('#barFill').style.width=(done/q.N*100)+'%';
   $('#cnt').textContent=`${Math.min(q.idx+1,q.N)}/${q.N}`;
@@ -99,17 +422,34 @@ function updateProgress(){
 
 function nextQuestion(){
   if(q.idx>=q.N)return finish();
-  q.note=q.deck[q.idx];
-  const base=S.octave==='random'?[48,60,72][Math.floor(Math.random()*3)]:60;
-  q.midi=base+q.note.pc;
+  q.item=q.deck[q.idx];
+  const useRandomOct=(q.challenge&&q.challenge.randomOct)||S.octave==='random';
+  const built=buildQuestionAudio(q.mode,q.item,useRandomOct);
+  q.rootMidi=built.rootMidi;
+  q.events=built.events;
+  q.info=built.info;
   q.replays=0;q.locked=false;q.t1=performance.now();
-  q.options=S.shuffle?shuffle(q.notes.slice()):q.notes.slice();
-  $('#grid').innerHTML=q.options.map((n,i)=>`<button class="nb" data-i="${i}">${n.label}${n.alt?`<small>${n.alt}</small>`:''}</button>`).join('');
+
+  const shouldShuffle=q.mode==='notes'||q.mode==='challenge'?S.shuffle:S.shuffle;
+  q.options=shouldShuffle?shuffle(q.items.slice()):q.items.slice();
+  const isTextBtn=q.mode!=='notes'&&q.mode!=='challenge';
+  $('#grid').innerHTML=q.options.map((it,i)=>
+    `<button class="nb ${isTextBtn?'txt-sm':''}" data-i="${i}">${it.label}${it.alt?`<small>${it.alt}</small>`:''}</button>`
+  ).join('');
+
   $('#fb').className='fb';$('#fb').innerHTML='';
   $('#hint').hidden=false;
   updateProgress();
+  startQuestionTimer(true);
+
   clearTimeout(q.timer);
-  q.timer=setTimeout(()=>playCurrent(false),350);
+  const needReset=(q.idx>0)&&((q.challenge&&q.challenge.forceReset)||S.pitchReset);
+  if(needReset){
+    const resetMs=playPitchReset();
+    q.timer=setTimeout(()=>playCurrent(false),resetMs+180);
+  }else{
+    q.timer=setTimeout(()=>playCurrent(false),320);
+  }
 }
 
 $('#orb').addEventListener('click',()=>playCurrent(true));
@@ -120,34 +460,87 @@ $('#grid').addEventListener('click',e=>{
 
 function octName(m){return Math.floor(m/12)-1}
 
+function handleTimeout(){
+  if(!q||q.locked)return;
+  q.locked=true;
+  clearTimeout(q.timer);
+  stopCur();orbOff();
+
+  q.log.push({id:q.item.id,label:q.item.label,chosen:'Hết giờ',ok:false,replays:q.replays});
+  const btns=[...$('#grid').children];
+  const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
+  if(correctIdx>=0)btns[correctIdx].classList.add('ok');
+  btns.forEach((b,k)=>{if(k!==correctIdx)b.classList.add('dim')});
+  $('#hint').hidden=true;
+  const fb=$('#fb');
+  updateProgress();
+
+  if(q.challenge){
+    q.streak=0;
+    if(q.challenge.lives)q.lives=Math.max(0,q.lives-1);
+    updateHud();
+    if(q.challenge.lives&&q.lives<=0){
+      fb.className='fb no';
+      fb.innerHTML=`<div class="m">Hết giờ &amp; hết mạng! Đáp án là ${itemFullName(q.item)}</div><div class="s">${q.info}</div>`;
+      q.timer=setTimeout(()=>finish('Bạn đã dùng hết 3 mạng!'),1400);
+      return;
+    }
+  }
+
+  fb.className='fb no';
+  fb.innerHTML=`<div class="m">Hết giờ! Đáp án đúng: ${itemFullName(q.item)}</div><div class="s">${q.info}</div><button class="primary" id="nextBtn">Câu tiếp</button>`;
+  $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
+}
+
 function answer(i){
   if(!q||q.locked)return;
   q.locked=true;
-  const pick=q.options[i],ok=pick.pc===q.note.pc;
-  q.log.push({pc:q.note.pc,label:q.note.label,chosen:pick.label,ok,replays:q.replays});
+  stopQuestionTimer();
+  const pick=q.options[i],ok=pick.id===q.item.id;
+  q.log.push({id:q.item.id,label:q.item.label,chosen:pick.label,ok,replays:q.replays});
   const btns=[...$('#grid').children];
+
   if(q.hard){
     btns[i].classList.add('picked');
     btns.forEach((b,k)=>{if(k!==i)b.classList.add('dim')});
     updateProgress();
-    q.timer=setTimeout(()=>{q.idx++;nextQuestion()},450);
+    q.timer=setTimeout(()=>{q.idx++;nextQuestion()},420);
     return;
   }
-  const correctIdx=q.options.findIndex(n=>n.pc===q.note.pc);
+
+  const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
   btns[correctIdx].classList.add('ok');
   if(!ok)btns[i].classList.add('no');
   btns.forEach((b,k)=>{if(k!==i&&k!==correctIdx)b.classList.add('dim')});
   $('#hint').hidden=true;
   const fb=$('#fb');
-  const info=`${q.note.label}${octName(q.midi)} · ${freqOf(q.midi).toFixed(2)} Hz`;
   updateProgress();
+
+  if(q.challenge){
+    if(ok){
+      q.streak++;
+      q.bestStreak=Math.max(q.bestStreak,q.streak);
+    }else{
+      q.streak=0;
+      if(q.challenge.lives)q.lives=Math.max(0,q.lives-1);
+    }
+    updateHud();
+    if(q.challenge.lives&&q.lives<=0){
+      fb.className='fb no';
+      fb.innerHTML=`<div class="m">Hết mạng! Đáp án là ${itemFullName(q.item)}</div><div class="s">${q.info}</div>`;
+      q.timer=setTimeout(()=>finish('Bạn đã dùng hết 3 mạng!'),1400);
+      return;
+    }
+  }
+
   if(ok){
     fb.className='fb ok';
-    fb.innerHTML=`<div class="m">Chính xác!</div><div class="s">${info}</div>`;
-    q.timer=setTimeout(()=>{q.idx++;nextQuestion()},1100);
+    fb.innerHTML=`<div class="m">Chính xác!${q.streak>=3?` 🔥 Chuỗi ${q.streak}`:''}</div><div class="s">${q.info}</div>`;
+    const delay=q.challenge&&q.challenge.timeLimit?650:1100;
+    q.timer=setTimeout(()=>{q.idx++;nextQuestion()},delay);
   }else{
     fb.className='fb no';
-    fb.innerHTML=`<div class="m">Nốt đúng là ${noteName(q.note)}</div><div class="s">Nghe lại để ghi nhớ · ${info}</div><button class="primary" id="nextBtn">Câu tiếp</button>`;
+    fb.innerHTML=`<div class="m">Đáp án đúng: ${itemFullName(q.item)}</div><div class="s">Nghe lại để ghi nhớ · ${q.info}</div><button class="primary" id="nextBtn">Câu tiếp</button>`;
     $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
     playCurrent(false);
   }
@@ -156,17 +549,19 @@ function answer(i){
 /* Tạm dừng */
 $('#pauseBtn').addEventListener('click',()=>{
   if(!q||q.locked)return;
-  clearTimeout(q.timer);stopCur();orbOff();
+  clearTimeout(q.timer);stopQuestionTimer();stopCur();orbOff();
   q.pausedAt=performance.now();
   $('#pause').hidden=false;
 });
 $('#resumeBtn').addEventListener('click',()=>{
   q.pausedTotal+=performance.now()-q.pausedAt;
   $('#pause').hidden=true;
+  q.qLastTick=performance.now();
+  startQuestionTimer(false);
   playCurrent(false);
 });
 $('#quitBtn').addEventListener('click',()=>{
-  $('#pause').hidden=true;clearTimeout(q.timer);stopCur();orbOff();q=null;
+  $('#pause').hidden=true;clearTimeout(q.timer);clearInterval(challengeTimer);stopQuestionTimer();syncDrainVisual(0,false);stopCur();orbOff();q=null;
   renderHome();show('home');
 });
 $('#pauseSettings').addEventListener('click',openSheet);
@@ -174,26 +569,47 @@ $('#pauseSettings').addEventListener('click',openSheet);
 /* ---------- Kết quả ---------- */
 function fmtTime(ms){const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 
-function finish(){
+function finish(customReason){
+  clearInterval(challengeTimer);
+  stopQuestionTimer();
+  syncDrainVisual(0,false);
   stopCur();orbOff();
-  const total=q.log.length,right=q.log.filter(x=>x.ok).length;
+  const total=q.log.length;
+  if(!total){
+    q=null;renderHome();show('home');return;
+  }
+  const right=q.log.filter(x=>x.ok).length;
   const acc=Math.round(right/total*100);
   const ms=performance.now()-q.t0-q.pausedTotal;
   const avgRep=(q.log.reduce((a,x)=>a+x.replays,0)/total).toFixed(1);
-  const key=q.li+'-'+q.si;
-  progress[key]=Math.max(progress[key]||0,acc);
-  const pass=acc>=80;
+  const key=`${q.mode}-${q.li}-${q.si}`;
+  const survived=!q.challenge||!q.challenge.lives||q.lives>0;
+  const pass=survived&&acc>=80;
+
+  if(survived){
+    progress[key]=Math.max(progress[key]||0,acc);
+    saveState();
+  }
 
   $('#rScore').innerHTML=`${right}<small>/${total}</small>`;
-  $('#rVerdict').textContent=acc>=95?`${acc}% · Tai nghe rất tốt`:pass?`${acc}% · Hoàn thành chặng này`:`${acc}% · Cần luyện thêm trước khi sang chặng sau`;
-  $('#rKpis').innerHTML=`<div class="kpi"><b>${total-right}</b><span>Câu sai</span></div><div class="kpi"><b>${fmtTime(ms)}</b><span>Thời gian</span></div><div class="kpi"><b>${avgRep}</b><span>Replay/câu</span></div>`;
+  $('#rVerdict').textContent=customReason
+    ?`${customReason} (${acc}%)`
+    :(acc>=95?`${acc}% · Tai nghe xuất sắc!`:pass?`${acc}% · Hoàn thành chặng này`:`${acc}% · Cần luyện thêm trước khi sang chặng sau`);
+
+  const thirdKpi=q.challenge
+    ?`<div class="kpi"><b>${q.bestStreak}</b><span>Chuỗi cao nhất</span></div>`
+    :`<div class="kpi"><b>${avgRep}</b><span>Replay/câu</span></div>`;
+  $('#rKpis').innerHTML=`<div class="kpi"><b>${total-right}</b><span>Câu sai</span></div><div class="kpi"><b>${fmtTime(ms)}</b><span>Thời gian</span></div>${thirdKpi}`;
+
+  const titleMap={notes:'Độ chính xác theo từng nốt',intervals:'Độ chính xác theo từng quãng',chords:'Độ chính xác theo hợp âm',scales:'Độ chính xác theo âm giai',challenge:'Độ chính xác từng nốt'};
+  $('#rBreakdownTitle').textContent=titleMap[q.mode];
 
   const weak=[];
-  $('#rNotes').innerHTML=q.notes.map(n=>{
-    const h=q.log.filter(x=>x.pc===n.pc),r=h.filter(x=>x.ok).length;
+  $('#rNotes').innerHTML=q.items.map(it=>{
+    const h=q.log.filter(x=>x.id===it.id),r=h.filter(x=>x.ok).length;
     const p=h.length?Math.round(r/h.length*100):0;
-    if(h.length&&p<80)weak.push(n.pc);
-    return `<div class="row"><span class="n">${n.label}</span><span class="c">${r}/${h.length}</span><span class="meter"><span class="${p<80?'lo':''}" style="width:${p}%"></span></span><span class="p">${h.length?p+'%':'–'}</span></div>`;
+    if(h.length&&p<80)weak.push(it.id);
+    return `<div class="row"><span class="n" title="${it.label}">${it.label}</span><span class="c">${r}/${h.length}</span><span class="meter"><span class="${p<80?'lo':''}" style="width:${p}%"></span></span><span class="p">${h.length?p+'%':'–'}</span></div>`;
   }).join('');
 
   const conf={};
@@ -202,15 +618,16 @@ function finish(){
   $('#rConfCard').hidden=!top.length;
   $('#rConf').innerHTML=top.map(([k,c])=>{const [a,b]=k.split('>');return `<div class="row">Nghe <b>${a}</b>, chọn <b>${b}</b><span style="margin-left:auto;color:var(--muted)">${c} lần</span></div>`}).join('');
 
-  const l=LEVELS[q.li];
+  const levels=MODES[q.mode].levels;
+  const l=levels[q.li];
   let nextLi=q.li,nextSi=q.si+1;
   if(nextSi>=l.stages.length){nextLi++;nextSi=0}
-  const hasNext=nextLi<LEVELS.length;
+  const hasNext=nextLi<levels.length;
   const acts=[];
   const A=(id,cls,txt)=>`<button class="${cls}" id="${id}">${txt}</button>`;
   if(pass&&hasNext)acts.push(A('aNext','primary','Chặng tiếp theo'));
   acts.push(A('aAgain',pass&&hasNext?'secondary':'primary','Làm lại chặng này'));
-  if(weak.length)acts.push(A('aWeak','secondary','Luyện thêm các nốt yếu: '+q.notes.filter(n=>weak.includes(n.pc)).map(n=>n.label).join(' ')));
+  if(weak.length)acts.push(A('aWeak','secondary','Luyện thêm mục yếu: '+q.items.filter(it=>weak.includes(it.id)).map(it=>it.label).join(', ')));
   acts.push(A('aHome','secondary','Về danh sách'));
   $('#rActions').innerHTML=acts.join('');
   const li=q.li,si=q.si;
@@ -293,22 +710,36 @@ function renderQuick(){
 
 document.addEventListener('click',e=>{
   const ib=e.target.closest('[data-inst]');
-  if(ib){S.instr=ib.dataset.inst;renderQuick();playNote(S.refMidi,S.instr,1.5);return}
+  if(ib){S.instr=ib.dataset.inst;saveState();renderQuick();playNote(S.refMidi,S.instr,1.5);return}
 
   const st=e.target.closest('[data-hz-step]');
   if(st){
     S.refFreq=clampFreq(S.refFreq+Number(st.dataset.hzStep));
-    renderQuick();
+    saveState();renderQuick();
     return;
   }
   const pv=e.target.closest('[data-hz-preset]');
   if(pv){
     S.refFreq=clampFreq(pv.dataset.hzPreset);
-    renderQuick();
+    saveState();renderQuick();
     return;
   }
   if(e.target.closest('[data-preview]')){
     playNote(S.refMidi,S.instr,1.8);
+    return;
+  }
+
+  const nds=e.target.closest('[data-note-dur-step]');
+  if(nds){
+    S.noteDur=clampNoteDur(S.noteDur+Number(nds.dataset.noteDurStep),3);
+    saveState();renderDurUI();
+    return;
+  }
+
+  const ds=e.target.closest('[data-dur-step]');
+  if(ds){
+    S.dur=clampDur(S.dur+Number(ds.dataset.durStep),10);
+    saveState();renderDurUI();
     return;
   }
 
@@ -317,8 +748,8 @@ document.addEventListener('click',e=>{
     const g=sb.closest('[data-set]');
     const key=g.dataset.set;
     const raw=sb.dataset.v;
-    S[key]=(key==='N'||key==='dur')?Number(raw):raw;
-    renderSettings();
+    S[key]=key==='N'?Number(raw):raw;
+    saveState();renderSettings();
     return;
   }
 
@@ -326,7 +757,7 @@ document.addEventListener('click',e=>{
   if(tb){
     const key=tb.dataset.tog;
     S[key]=!S[key];
-    renderSettings();
+    saveState();renderSettings();
   }
 });
 
@@ -339,13 +770,13 @@ document.addEventListener('change',e=>{
     const oct=Number(wrap.querySelector('[data-ref-oct]').value);
     S.refMidi=(oct+1)*12+pc;
     S.refFreq=clampFreq(standard12TET(S.refMidi));
-    renderQuick();
+    saveState();renderQuick();
     return;
   }
   const hzInp=e.target.closest('[data-hz-input]');
   if(hzInp){
     S.refFreq=clampFreq(hzInp.value);
-    renderQuick();
+    saveState();renderQuick();
   }
 });
 
@@ -355,7 +786,7 @@ document.addEventListener('input',e=>{
     const parsed=Number(hzInp.value);
     if(Number.isFinite(parsed)&&parsed>=20&&parsed<=4000){
       S.refFreq=Math.round(parsed*100)/100;
-      syncPitchNote();
+      saveState();syncPitchNote();
       const otherContainer=hzInp.closest('#sheetQuick')?$('#quick'):$('#sheetQuick');
       const otherInput=otherContainer.querySelector('[data-hz-input]');
       if(otherInput&&document.activeElement!==otherInput)otherInput.value=hzInp.value;
@@ -363,8 +794,114 @@ document.addEventListener('input',e=>{
   }
 });
 
+function initDurControl(){
+  const noteInp=$('#noteDurInput');
+  if(noteInp){
+    const commitNote=()=>{
+      const raw=Number(noteInp.value);
+      if(!Number.isFinite(raw)){
+        noteInp.value=String(S.noteDur);
+        return;
+      }
+      S.noteDur=clampNoteDur(raw,S.noteDur);
+      saveState();
+      renderDurUI();
+    };
+    noteInp.addEventListener('change',commitNote);
+    noteInp.addEventListener('blur',commitNote);
+  }
+
+  const inp=$('#durInput');
+  if(inp){
+    const commit=()=>{
+      const raw=Number(inp.value);
+      if(!Number.isFinite(raw)){
+        inp.value=String(S.dur);
+        return;
+      }
+      S.dur=clampDur(raw,S.dur);
+      saveState();
+      renderDurUI();
+    };
+    inp.addEventListener('change',commit);
+    inp.addEventListener('blur',commit);
+  }
+}
+
+function renderDurUI(){
+  normalizeState();
+  const noteInp=$('#noteDurInput');
+  if(noteInp&&document.activeElement!==noteInp)noteInp.value=String(S.noteDur);
+  const inp=$('#durInput');
+  if(inp&&document.activeElement!==inp)inp.value=String(S.dur);
+}
+
+function initRangeControls(){
+  const minSel=$('#minNoteSel');
+  const maxSel=$('#maxNoteSel');
+  if(!minSel||!maxSel)return;
+
+  let opts='';
+  for(let m=MIN_ALLOWED_MIDI;m<=MAX_ALLOWED_MIDI;m++){
+    opts+=`<option value="${m}">${midiToName(m)}</option>`;
+  }
+  minSel.innerHTML=opts;
+  maxSel.innerHTML=opts;
+
+  minSel.addEventListener('change',()=>{
+    S.minMidi=Number(minSel.value);
+    if(S.minMidi>S.maxMidi)S.maxMidi=S.minMidi;
+    saveState();
+    renderRangeUI();
+  });
+
+  maxSel.addEventListener('change',()=>{
+    S.maxMidi=Number(maxSel.value);
+    if(S.maxMidi<S.minMidi)S.minMidi=S.maxMidi;
+    saveState();
+    renderRangeUI();
+  });
+
+  const presets=$('#rangePresets');
+  if(presets){
+    presets.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-range]');
+      if(!btn)return;
+      const pair=RANGE_PRESETS[btn.dataset.range];
+      if(!pair)return;
+      S.minMidi=pair[0];
+      S.maxMidi=pair[1];
+      saveState();
+      renderRangeUI();
+    });
+  }
+}
+
+function renderRangeUI(){
+  normalizeState();
+  const minSel=$('#minNoteSel');
+  const maxSel=$('#maxNoteSel');
+  const info=$('#rangeInfo');
+  if(!minSel||!maxSel)return;
+
+  minSel.value=String(S.minMidi);
+  maxSel.value=String(S.maxMidi);
+
+  if(info){
+    const count=S.maxMidi-S.minMidi+1;
+    info.textContent=`Đang dùng ${midiToName(S.minMidi)} → ${midiToName(S.maxMidi)} (${count} nốt nửa cung).`;
+  }
+
+  document.querySelectorAll('#rangePresets .range-preset').forEach(b=>{
+    const pair=RANGE_PRESETS[b.dataset.range];
+    b.classList.toggle('act',!!pair&&S.minMidi===pair[0]&&S.maxMidi===pair[1]);
+  });
+}
+
 function renderSettings(){
   renderQuick();
+  renderDurUI();
+  renderRangeUI();
   document.querySelectorAll('[data-set]').forEach(g=>{
     const key=g.dataset.set;
     g.querySelectorAll('button').forEach(b=>b.classList.toggle('act',String(S[key])===b.dataset.v));
@@ -380,6 +917,15 @@ function openSheet(){
   $('#sheet').hidden=false;
 }
 function closeSheet(){
+  const noteInp=$('#noteDurInput');
+  if(noteInp&&Number.isFinite(Number(noteInp.value))){
+    S.noteDur=clampNoteDur(noteInp.value,S.noteDur);
+  }
+  const inp=$('#durInput');
+  if(inp&&Number.isFinite(Number(inp.value))){
+    S.dur=clampDur(inp.value,S.dur);
+  }
+  saveState();
   $('#sheet').hidden=true;
   renderQuick();
 }
@@ -393,5 +939,9 @@ $('#pause').addEventListener('click',e=>{
 });
 
 /* Khởi tạo */
+initDurControl();
+initRangeControls();
 renderHome();
 renderQuick();
+renderDurUI();
+renderRangeUI();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Perfect Pitch Trainer</title>
+<title>Perfect Pitch Trainer V2.0</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,29 +12,45 @@
 <section id="home" class="screen">
   <div class="top">
     <div>
-      <h1>Perfect Pitch Trainer</h1>
-      <p class="sub">Luyện tai nghe nhạc</p>
+      <h1>Perfect Pitch <span class="badge">V2.0</span></h1>
+      <p class="sub">Luyện tai nghe nhạc &amp; cảm âm nâng cao</p>
     </div>
     <button class="ghost" id="openSettings">Cài đặt</button>
   </div>
+
+  <!-- Thanh chọn chế độ V2.0 -->
+  <div class="modes" id="modeTabs" role="tablist" aria-label="Chế độ luyện tập">
+    <button class="mbtn act" data-mode="notes">🎵 Nốt đơn</button>
+    <button class="mbtn" data-mode="intervals">📏 Quãng</button>
+    <button class="mbtn" data-mode="chords">🎹 Hợp âm</button>
+    <button class="mbtn" data-mode="scales">🎼 Âm giai</button>
+    <button class="mbtn" data-mode="challenge">🔥 Thử thách</button>
+  </div>
+
   <div class="card quick" id="quick"></div>
-  <div class="tip">Chọn nhạc cụ và nốt tham chiếu, rồi chọn level và chặng: bắt đầu từ 3 nốt, tăng dần đến cả âm giai. Đạt từ 80% là hoàn thành chặng. Nếu không nghe tiếng, hãy bật âm lượng và tắt chế độ im lặng của điện thoại.</div>
+  <div class="tip" id="modeTip">Chọn nhạc cụ và nốt tham chiếu, rồi chọn level và chặng: bắt đầu từ 3 nốt, tăng dần đến cả âm giai. Đạt từ 80% là hoàn thành chặng.</div>
   <div id="levels"></div>
 </section>
 
 <!-- QUIZ -->
 <section id="quiz" class="screen" hidden>
+  <div class="ans-drain" id="ansDrain" aria-hidden="true"></div>
   <div class="qhead">
     <div class="qtitle"><b id="qLevel"></b><small id="qStage"></small></div>
     <button class="ghost" id="pauseBtn">Tạm dừng</button>
   </div>
+  <div class="hud" id="hud" hidden>
+    <span id="hudLives">❤️❤️❤️</span>
+    <span id="hudStreak">Chuỗi: 0</span>
+    <span id="hudTimer">⏱ 60s</span>
+  </div>
   <div class="bar"><span id="barFill"></span></div>
   <div class="cnt" id="cnt"></div>
   <div class="stage">
-    <button class="orb" id="orb" aria-label="Nghe lại nốt nhạc">
-      <span class="gl2">♪</span><span class="lb">Nghe lại</span>
+    <button class="orb" id="orb" aria-label="Nghe lại">
+      <span class="gl2" id="orbIcon">♪</span><span class="lb">Nghe lại</span>
     </button>
-    <p class="hint" id="hint">Nghe và chọn tên nốt</p>
+    <p class="hint" id="hint">Nghe và chọn đáp án đúng</p>
     <div class="fb" id="fb" aria-live="polite"></div>
   </div>
   <div class="grid" id="grid"></div>
@@ -47,8 +63,8 @@
     <div class="verdict" id="rVerdict"></div>
   </div></div>
   <div class="kpis" id="rKpis"></div>
-  <div class="card"><h2>Độ chính xác theo từng nốt</h2><div id="rNotes"></div></div>
-  <div class="card" id="rConfCard"><h2>Các nốt hay bị nhầm</h2><div id="rConf"></div></div>
+  <div class="card"><h2 id="rBreakdownTitle">Độ chính xác theo từng mục</h2><div id="rNotes"></div></div>
+  <div class="card" id="rConfCard"><h2>Các mục hay bị nhầm</h2><div id="rConf"></div></div>
   <div class="actions" id="rActions"></div>
 </section>
 
@@ -73,15 +89,56 @@
     <div class="seg" data-set="N">
       <button data-v="10">10</button><button data-v="25">25</button><button data-v="50">50</button>
     </div>
-    <h3>Thời lượng mỗi nốt</h3>
-    <div class="seg" data-set="dur">
-      <button data-v="1.5">Ngắn</button><button data-v="2.5">Vừa</button><button data-v="4">Dài</button>
+	<h3>Độ ngân âm thanh</h3>
+    <div class="durrow" id="noteDurControl">
+      <button type="button" data-note-dur-step="-1" aria-label="Giảm 1 giây ngân nốt">−</button>
+      <div class="durbox">
+        <input id="noteDurInput" class="durinput" type="number" step="1" min="1" max="20" value="3" aria-label="Nhập thời gian ngân nốt nhạc">
+        <span>s</span>
+      </div>
+      <button type="button" data-note-dur-step="1" aria-label="Tăng 1 giây ngân nốt">+</button>
     </div>
-    <h3>Quãng tám</h3>
-    <div class="seg" data-set="octave">
-      <button data-v="fixed">Cố định (4)</button><button data-v="random">Ngẫu nhiên (3–5)</button>
+
+    <h3>Thời gian trả lời</h3>
+    <div class="durrow" id="durControl">
+      <button type="button" data-dur-step="-1" aria-label="Giảm 1 giây trả lời">−</button>
+      <div class="durbox">
+        <input id="durInput" class="durinput" type="number" step="1" min="1" max="60" value="10" aria-label="Nhập thời gian trả lời">
+        <span>s</span>
+      </div>
+      <button type="button" data-dur-step="1" aria-label="Tăng 1 giây trả lời">+</button>
+    </div>
+
+	<h3>Phạm vi nốt (Thấp nhất – Cao nhất)</h3>
+	<div class="range-row" id="noteRangeRow">
+	  <label class="range-field" for="minNoteSel">
+		<span>Thấp nhất</span>
+		<select id="minNoteSel"></select>
+	  </label>
+	  <span class="range-sep" aria-hidden="true">→</span>
+	  <label class="range-field" for="maxNoteSel">
+		<span>Cao nhất</span>
+		<select id="maxNoteSel"></select>
+	  </label>
+	</div>
+	<div class="range-presets" id="rangePresets">
+	  <button type="button" class="range-preset" data-range="E2:E6">Guitar</button>
+	  <button type="button" class="range-preset" data-range="C3:C6">3 quãng 8</button>
+	  <button type="button" class="range-preset" data-range="A0:C8">Piano</button>
+	</div>
+	<p class="note" id="rangeInfo"></p>
+		<p class="note" id="rangeInfo" style="margin-top:6px"></p>
+    <h3>Kiểu phát Quãng &amp; Hợp âm</h3>
+    <div class="seg" data-set="playStyle">
+      <button data-v="both">Rải + Hòa âm</button>
+      <button data-v="arp">Chỉ rải nốt</button>
+      <button data-v="harm">Vang cùng lúc</button>
     </div>
     <div class="togrow" style="margin-top:14px">
+      <span>Xóa trí nhớ âm thanh (Pitch Reset)<small>Phát tạp âm nhẹ trước câu mới để chống đoán tương đối</small></span>
+      <button class="sw" role="switch" data-tog="pitchReset" aria-checked="false" aria-label="Xóa trí nhớ âm thanh"></button>
+    </div>
+    <div class="togrow">
       <span>Xáo trộn vị trí đáp án<small>Nghe bằng tai, không nhớ vị trí nút</small></span>
       <button class="sw" role="switch" data-tog="shuffle" aria-checked="false" aria-label="Xáo trộn vị trí đáp án"></button>
     </div>

@@ -1,4 +1,4 @@
-let ctx=null,master=null,cur=null,orbTimer=null;
+let ctx=null,master=null,activeVoices=[],orbTimer=null;
 const waves={};
 
 function ensureCtx(){
@@ -56,30 +56,29 @@ function distCurve(){
 }
 
 function stopCur(){
-  if(!cur)return;
+  if(!activeVoices.length)return;
   const t=ctx.currentTime;
-  try{cur.fade.gain.setTargetAtTime(0,t,.02);cur.srcs.forEach(s=>{try{s.stop(t+.2)}catch(e){}})}catch(e){}
-  cur=null;
+  activeVoices.forEach(v=>{
+    try{
+      v.fade.gain.setTargetAtTime(0,t,.02);
+      v.srcs.forEach(s=>{try{s.stop(t+.2)}catch(e){}});
+    }catch(e){}
+  });
+  activeVoices=[];
 }
 
 function freqOf(midi){
   return S.refFreq*Math.pow(2,(midi-S.refMidi)/12);
 }
 
-function playNote(midi,key,dur){
-  ensureCtx();
-  if(ctx.state!=='running'){
-    ctx.resume().then(()=>{if(ctx.state==='running')playNote(midi,key,dur)}).catch(()=>{});
-    return dur*1000+150;
-  }
-  stopCur();
-  const I=INSTR[key],t=ctx.currentTime+.04,f=freqOf(midi),srcs=[];
+function scheduleVoice(midi,key,startTime,dur,gainScale=1){
+  const I=INSTR[key],t=startTime,f=Math.max(20,Math.min(16000,freqOf(midi))),srcs=[];
   const fade=ctx.createGain();fade.connect(master);
   const env=ctx.createGain();env.connect(fade);
   let head=env;
   if(I.shaper){const ws=ctx.createWaveShaper();ws.curve=distCurve();ws.oversample='2x';ws.connect(env);head=ws}
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.7;lp.connect(head);
-  const cap=v=>Math.min(f*v,18000);
+  const cap=v=>Math.max(80,Math.min(f*v,18000));
   lp.frequency.setValueAtTime(cap(I.lp[0]),t);
   if(I.kind==='pluck')lp.frequency.setTargetAtTime(cap(I.lp[1]),t,.35);
   else if(I.lp[1]!==I.lp[0])lp.frequency.linearRampToValueAtTime(cap(I.lp[1]),t+.25);
@@ -110,11 +109,11 @@ function playNote(midi,key,dur){
     const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const ns=ctx.createBufferSource();ns.buffer=b;ns.loop=true;
-    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(f*2,12000);bp.Q.value=1.2;
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.max(120,Math.min(f*2,12000));bp.Q.value=1.2;
     const ng=ctx.createGain();ng.gain.value=I.noise;
     ns.connect(bp);bp.connect(ng);ng.connect(env);srcs.push(ns);
   }
-  const pk=(I.peak||1)*.5;
+  const pk=(I.peak||1)*.5*gainScale;
   env.gain.setValueAtTime(0,t);
   env.gain.linearRampToValueAtTime(pk,t+I.a);
   let tail;
@@ -128,10 +127,59 @@ function playNote(midi,key,dur){
     env.gain.linearRampToValueAtTime(0,t+dur+I.rel);
     tail=I.rel+.2;
   }
+  const stopAt=t+dur+tail+.3;
   srcs.forEach(s=>s.start(t));
-  srcs.forEach(s=>s.stop(t+dur+tail+.3));
-  cur={srcs,fade};
-  return dur*1000+150;
+  srcs.forEach(s=>s.stop(stopAt));
+  const voice={srcs,fade};
+  activeVoices.push(voice);
+  osc.onended=()=>{
+    activeVoices=activeVoices.filter(v=>v!==voice);
+  };
+}
+
+function playNote(midi,key,dur){
+  return playSequence([{midi,offset:0,dur,gain:1}],key);
+}
+
+function playSequence(events,key){
+  ensureCtx();
+  if(ctx.state!=='running'){
+    ctx.resume().then(()=>{if(ctx.state==='running')playSequence(events,key)}).catch(()=>{});
+    return 1200;
+  }
+  stopCur();
+  const baseTime=ctx.currentTime+.04;
+  let maxEnd=0;
+  events.forEach(ev=>{
+    scheduleVoice(ev.midi,key,baseTime+(ev.offset||0),ev.dur,ev.gain||1);
+    maxEnd=Math.max(maxEnd,(ev.offset||0)+ev.dur);
+  });
+  return maxEnd*1000+150;
+}
+
+/* Xóa trí nhớ âm thanh ngắn hạn bằng tạp âm lọc mềm */
+function playPitchReset(){
+  ensureCtx();
+  if(ctx.state!=='running')return 0;
+  const dur=0.28,t=ctx.currentTime+.02;
+  const len=Math.floor(ctx.sampleRate*dur);
+  const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const data=buf.getChannelData(0);
+  let last=0;
+  for(let i=0;i<len;i++){
+    const white=Math.random()*2-1;
+    last=(last+0.08*white)/1.08;
+    data[i]=last*2.5;
+  }
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=650;bp.Q.value=0.6;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0.001,t);
+  g.gain.linearRampToValueAtTime(0.14,t+0.05);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(bp);bp.connect(g);g.connect(master);
+  src.start(t);src.stop(t+dur+0.02);
+  return 340;
 }
 
 function orbOn(ms){
@@ -147,5 +195,5 @@ function orbOff(){
 function playCurrent(manual){
   if(!q)return;
   if(manual)q.replays++;
-  orbOn(playNote(q.midi,S.instr,S.dur));
+  orbOn(playSequence(q.events,S.instr));
 }
