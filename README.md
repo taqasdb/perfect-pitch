@@ -16,7 +16,7 @@
 * **Lộ trình luyện tập theo Level & Chặng:**
   * Gồm **10 Level**: *C Major*, *A Minor*, *G Major*, *E Minor*, *D Major*, *B Minor*, *F Major*, *D Minor*, *G Minor* và *Chromatic* (12 nốt).
   * Chia nhỏ từng chặng từ **3 nốt** tăng dần đến **cả âm giai** (hoặc toàn bộ 12 nốt), đạt từ **80%** trở lên để hoàn thành chặng.
-* **Nhận diện quãng:** 8 level cộng dồn (P1/P8 → đủ 13 quãng), mỗi level 4 chặng: đi lên, đi xuống, cùng lúc, trộn. Đạt 80% để mở chặng sau (có tuỳ chọn mở khoá tất cả trong Cài đặt). Tên nốt được viết đúng theo bậc quãng.
+* **Nhận diện quãng:** 8 level cộng dồn (P1/P8 → đủ 13 quãng). Quãng 3, 6, 2, 7 có 8 chặng: 4 chặng luyện riêng rồi 4 chặng gộp; level khác có 4 chặng. Đi từ nốt tự nhiên đến 12 nốt. Phím tắt trên PC: `1`–`0`, `Space`, `Enter`, `Esc`. Đạt 80% để mở chặng sau (có tuỳ chọn mở khoá tất cả trong Cài đặt). Tên nốt được viết đúng theo bậc quãng.
 * **Tùy chỉnh bài luyện & phân tích kết quả:**
   * Chọn số câu (`10`, `15`, `20`, `25`), thời lượng mỗi nốt (*Ngắn*, *Vừa*, *Dài*), quãng tám (*Cố định (4)* hoặc *Ngẫu nhiên (3–5)*).
   * Hỗ trợ **xáo trộn vị trí nút đáp án** và **Chế độ khó** (ẩn phản hồi tức thì).
