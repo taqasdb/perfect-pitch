@@ -1,9 +1,10 @@
 // Đổi số phiên bản khi thêm, bớt hoặc đổi tên file trong ASSETS
-const CACHE = 'ppt-v1';
+const CACHE = 'ppt-v3';
 const ASSETS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/data.js', 'js/audio.js', 'js/app.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
+  
+  'js/data.js', 'js/audio.js', 'js/state.js', 'js/timer.js', 'js/home.js', 'js/question.js', 'js/quiz.js', 'js/result.js', 'js/settings.js', 'js/main.js',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png'
 ];
 
 self.addEventListener('install', e => {

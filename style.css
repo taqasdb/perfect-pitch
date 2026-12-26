@@ -210,8 +210,8 @@ h1 {
 
 .modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
 
   padding-bottom: 6px;
   margin-bottom: 14px;
@@ -1620,4 +1620,16 @@ h1 {
 
 .ans-drain.done::after {
   opacity: 0;
+}
+/* ---------- Điện thoại & tablet: level lên trước phần thiết lập ---------- */
+@media (max-width:1023px) {
+  #home .top, #home .modes, #home .tip { order: 0; }
+  #home #levels { order: 1; margin-bottom: 14px; }
+  #home #quick { order: 2; }
+}
+
+.chip:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
 }

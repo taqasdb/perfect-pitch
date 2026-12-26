@@ -1,0 +1,63 @@
+/* Màn hình chính: chế độ, level, chặng */
+/* ---------- Home & Mode Switcher ---------- */
+function renderModes(){
+  document.querySelectorAll('#modeTabs .mbtn').forEach(b=>{
+    const active=b.dataset.mode===S.mode;
+    b.classList.toggle('act',active);
+    b.setAttribute('aria-selected',String(active));
+  });
+  $('#modeTip').textContent=MODES[S.mode].tip;
+}
+
+$('#modeTabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mode]');
+  if(!b)return;
+  S.mode=b.dataset.mode;
+  openLevel=0;
+  saveState();
+  renderModes();
+  renderHome();
+});
+
+function stagesHTML(li){
+  const levels=MODES[S.mode].levels;
+  const l=levels[li];
+  let html='<div class="stages">',lastSize=null;
+  l.stages.forEach((st,si)=>{
+    if(st.size!==lastSize){
+      if(lastSize!==null)html+='</div></div>';
+      const grpLabel=S.mode==='notes'
+        ?(st.full?(l.chromatic?'Toàn bộ 12 nốt':'Cả âm giai'):st.size+' nốt')
+        :(st.full?'Thử thách tổng hợp':`${st.size} lựa chọn`);
+      html+=`<div class="grp"><div class="gl">${grpLabel}</div><div class="chips">`;
+      lastSize=st.size;
+    }
+    const best=progress[st.id];
+    const locked=!isUnlocked(S.mode,li,si);
+    const done=best>=80;
+    html+=`<button type="button" class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}" ${locked?'disabled':''}>${locked?'🔒 ':''}${escapeHtml(st.chip)}${best!=null?`<i>${best}%</i>`:''}</button>`;
+  });
+  return html+'</div></div></div>';
+}
+
+function renderHome(){
+  renderModes();
+  const levels=MODES[S.mode].levels;
+  $('#levels').innerHTML=levels.map((l,li)=>{
+    const done=l.stages.filter(s=>progress[s.id]>=80).length;
+    const open=openLevel===li;
+    return `<article class="lv">
+      <button type="button" class="lvhead" data-open="${li}" aria-expanded="${open}">
+        <span class="lvno">${li+1}</span>
+        <span class="lvtxt"><b>${escapeHtml(l.name)}</b><small>${escapeHtml(l.scaleText)}</small></span>
+        <span class="lvprog">${done}/${l.stages.length}</span>
+      </button>${open?stagesHTML(li):''}</article>`;
+  }).join('');
+}
+
+$('#levels').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');
+  if(o){const i=+o.dataset.open;openLevel=openLevel===i?-1:i;renderHome();return}
+  const c=e.target.closest('.chip');
+  if(c)startQuiz(+c.dataset.lv,+c.dataset.st);
+});

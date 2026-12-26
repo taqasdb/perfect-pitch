@@ -62,4 +62,5 @@ Thumbs.db
 desktop.ini
 *.bat
 *.vbs
-
+*.patch
+*.diff
