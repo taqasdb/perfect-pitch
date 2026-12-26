@@ -16,6 +16,7 @@
 * **Lộ trình luyện tập theo Level & Chặng:**
   * Gồm **10 Level**: *C Major*, *A Minor*, *G Major*, *E Minor*, *D Major*, *B Minor*, *F Major*, *D Minor*, *G Minor* và *Chromatic* (12 nốt).
   * Chia nhỏ từng chặng từ **3 nốt** tăng dần đến **cả âm giai** (hoặc toàn bộ 12 nốt), đạt từ **80%** trở lên để hoàn thành chặng.
+* **Nhận diện quãng:** 8 level cộng dồn (P1/P8 → đủ 13 quãng), mỗi level 4 chặng: đi lên, đi xuống, cùng lúc, trộn. Đạt 80% trên ít nhất 20 câu để mở chặng sau. Tên nốt được viết đúng theo bậc quãng.
 * **Tùy chỉnh bài luyện & phân tích kết quả:**
   * Chọn số câu (`10`, `25`, `50`), thời lượng mỗi nốt (*Ngắn*, *Vừa*, *Dài*), quãng tám (*Cố định (4)* hoặc *Ngẫu nhiên (3–5)*).
   * Hỗ trợ **xáo trộn vị trí nút đáp án** và **Chế độ khó** (ẩn phản hồi tức thì).
@@ -28,13 +29,27 @@
 ## 📁 Cấu trúc thư mục
 
 ```text
-pitch/
-├── server.js          # Web server Node.js thuần phục vụ file tĩnh từ thư mục app/
-├── README.md          # Tài liệu hướng dẫn dự án
-└── app/
-    ├── index.html     # Giao diện chính (Home, Quiz, Result, Pause, Settings)
-    ├── style.css      # Bố cục, biến màu light/dark, hiệu ứng sóng âm & responsive
-    └── js/
-        ├── data.js    # Định nghĩa nốt, thang âm, các chặng luyện tập và thông số nhạc cụ
-        ├── audio.js   # Khởi tạo AudioContext, mở khóa âm thanh và tổng hợp nốt nhạc
-        └── app.js     # Quản lý trạng thái, luồng Quiz/Result và cài đặt tham chiếu cao độ
+├── index.html           # Giao diện chính
+├── style.css
+├── sw.js                # Service worker (chạy offline)
+├── manifest.webmanifest
+├── icons/
+└── js/                  # Nạp theo đúng thứ tự khai báo trong index.html
+    ├── data.js          # Nốt, quãng, hợp âm, âm giai, level
+    ├── audio.js         # Tổng hợp âm thanh
+    ├── state.js         # Trạng thái, lưu tiến độ, tiện ích
+    ├── timer.js         # Đồng hồ trả lời
+    ├── home.js          # Màn hình chính
+    ├── question.js      # Tạo câu hỏi
+    ├── quiz.js          # Luồng làm bài
+    ├── result.js        # Kết quả
+    ├── settings.js      # Cài đặt
+    └── main.js          # Khởi tạo
+```
+
+## 🚀 Chạy và deploy
+
+Web tĩnh thuần, không cần build và không cần Node.
+
+* **GitHub Pages (tự động):** chọn *Settings → Pages → Source: GitHub Actions* một lần. Sau đó mỗi lần push lên `main`, `.github/workflows/deploy.yml` sẽ tự deploy.
+* **Chạy thử trên máy:** `python3 -m http.server 3000` rồi mở `http://localhost:3000`.

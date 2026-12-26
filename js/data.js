@@ -67,83 +67,93 @@ const NOTE_LEVELS=[
   return l;
 });
 
-/* =================== TẦNG KHÓA BIỂU (QUÃNG & HỢP ÂM) =================== */
+/* =================== KÝ ÂM THEO BẬC =================== */
+const LETTERS='CDEFGAB';
+const ACC={'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'};
+
+// Đặt tên chuỗi nốt: số nửa cung quyết định cao độ, số bậc (steps) quyết định chữ cái.
+function spellNotes(rootMidi,semis,steps,preferFlat){
+  const pc=((rootMidi%12)+12)%12;
+  const roots=preferFlat?[FLAT[pc],SHARP[pc]]:[SHARP[pc],FLAT[pc]];
+  let best=null;
+  for(const name of roots){
+    let cost=0;
+    const out=semis.map((semi,i)=>{
+      const letter=LETTERS[(LETTERS.indexOf(name[0])+steps[i])%7];
+      const midi=rootMidi+semi;
+      let acc=((((midi%12)+12)%12)-LET[letter]+12)%12;
+      if(acc>6)acc-=12;
+      cost+=acc*acc;
+      return letter+(ACC[acc]??'?')+(Math.floor((midi-acc)/12)-1);
+    });
+    if(!best||cost<best.cost)best={cost,out};
+  }
+  return best.out;
+}
+
+/* =================== TẦNG GIỌNG (dùng cho HỢP ÂM) =================== */
 const KEY_TIERS=[
-  {id:'nat',   label:'Tự nhiên (0 dấu)', pcs:[0,2,4,5,7,9,11],       preferFlat:false},
-  {id:'bb',    label:'Thêm B♭ (1 giáng)',  pcs:[0,2,4,5,7,9,10,11],    preferFlat:true},
-  {id:'fsharp',label:'Thêm F♯ (1 thăng)',  pcs:[0,1,2,4,5,6,7,9,11],   preferFlat:false},
-  {id:'eb_gs', label:'Mở rộng E♭ / G♯',   pcs:[0,1,2,3,4,5,6,7,8,9,10,11],preferFlat:true}
+  {id:'nat',   label:'Giọng C (0 dấu)',    pcs:[0,2,4,5,7,9,11],  preferFlat:false},
+  {id:'bb',    label:'Giọng F (1 giáng)',  pcs:[0,2,4,5,7,9,10],  preferFlat:true},
+  {id:'fsharp',label:'Giọng G (1 thăng)',  pcs:[0,2,4,6,7,9,11],  preferFlat:false},
+  {id:'eb_gs', label:'12 nốt',             pcs:[0,1,2,3,4,5,6,7,8,9,10,11],preferFlat:true}
 ];
 
 /* =================== CHẾ ĐỘ 2: QUÃNG (INTERVALS) =================== */
+// steps = khoảng cách chữ cái; tam cung được viết là 4 tăng hoặc 5 giảm
 const ALL_INTERVALS=[
-  {id:'P1',label:'P1',alt:'Đồng âm (0)',intervals:[0,0]},
-  {id:'m2',label:'m2',alt:'Thứ 2 (1)',intervals:[0,1]},
-  {id:'M2',label:'M2',alt:'Trưởng 2 (2)',intervals:[0,2]},
-  {id:'m3',label:'m3',alt:'Thứ 3 (3)',intervals:[0,3]},
-  {id:'M3',label:'M3',alt:'Trưởng 3 (4)',intervals:[0,4]},
-  {id:'P4',label:'P4',alt:'Đúng 4 (5)',intervals:[0,5]},
-  {id:'TT',label:'TT',alt:'Tam cung (6)',intervals:[0,6]},
-  {id:'P5',label:'P5',alt:'Đúng 5 (7)',intervals:[0,7]},
-  {id:'m6',label:'m6',alt:'Thứ 6 (8)',intervals:[0,8]},
-  {id:'M6',label:'M6',alt:'Trưởng 6 (9)',intervals:[0,9]},
-  {id:'m7',label:'m7',alt:'Thứ 7 (10)',intervals:[0,10]},
-  {id:'M7',label:'M7',alt:'Trưởng 7 (11)',intervals:[0,11]},
-  {id:'P8',label:'P8',alt:'Quãng 8 (12)',intervals:[0,12]}
-];
+  ['P1','Đồng âm',0,0],['m2','2 thứ',1,1],['M2','2 trưởng',2,1],['m3','3 thứ',3,2],
+  ['M3','3 trưởng',4,2],['P4','4 đúng',5,3],['TT','Tam cung',6,3],['P5','5 đúng',7,4],
+  ['m6','6 thứ',8,5],['M6','6 trưởng',9,5],['m7','7 thứ',10,6],['M7','7 trưởng',11,6],
+  ['P8','8 đúng',12,7]
+].map(([id,alt,semi,step])=>({id,label:id,alt,intervals:[0,semi],steps:[0,step]}));
 const ivPick=ids=>ids.map(id=>ALL_INTERVALS.find(x=>x.id===id));
 
-const INTERVAL_LEVELS=[
-  {
-    name:'Quãng Thuận Cơ Bản',
-    scaleText:'P4 · P5 · P8 · M3 · m3 (Tầng khóa biểu)',
-    stages:[
-      {size:3,title:'Quãng đúng: P4 · P5 · P8',chip:'P4 P5 P8',keyTier:'nat',items:ivPick(['P4','P5','P8'])},
-      {size:2,title:'Quãng ba: m3 · M3 (Tự nhiên)',chip:'m3 M3',keyTier:'nat',items:ivPick(['m3','M3'])},
-      {size:5,full:true,title:'Tổng hợp thuận cơ bản',chip:'5 quãng',keyTier:'bb',items:ivPick(['m3','M3','P4','P5','P8'])}
-    ]
-  },
-  {
-    name:'Quãng Liền Bậc & Quãng Sáu',
-    scaleText:'m2 · M2 · m6 · M6',
-    stages:[
-      {size:2,title:'Quãng hai: m2 · M2',chip:'m2 M2',keyTier:'nat',items:ivPick(['m2','M2'])},
-      {size:2,title:'Quãng sáu: m6 · M6',chip:'m6 M6',keyTier:'bb',items:ivPick(['m6','M6'])},
-      {size:4,full:true,title:'Tổng hợp quãng 2 & 6',chip:'4 quãng',keyTier:'fsharp',items:ivPick(['m2','M2','m6','M6'])}
-    ]
-  },
-  {
-    name:'Quãng Nghịch & Tam Cung',
-    scaleText:'TT (Tritone) · m7 · M7',
-    stages:[
-      {size:3,full:true,title:'TT · m7 · M7',chip:'TT m7 M7',keyTier:'fsharp',items:ivPick(['TT','m7','M7'])}
-    ]
-  },
-  {
-    name:'Toàn Bộ 13 Quãng (1 Quãng Tám)',
-    scaleText:'Từ Đồng âm (P1) đến Quãng 8 (P8)',
-    stages:[
-      {size:7,title:'Nửa quãng tám đầu (P1 → TT)',chip:'P1 → TT',keyTier:'bb',items:ivPick(['P1','m2','M2','m3','M3','P4','TT'])},
-      {size:6,title:'Nửa quãng tám sau (P5 → P8)',chip:'P5 → P8',keyTier:'fsharp',items:ivPick(['P5','m6','M6','m7','M7','P8'])},
-      {size:13,full:true,title:'Thử thách toàn bộ 13 quãng',chip:'13 quãng',keyTier:'eb_gs',items:ALL_INTERVALS}
-    ]
-  }
+const IV_DIRS=[
+  {dir:'asc', chip:'↑ Đi lên',   title:'Đi lên'},
+  {dir:'desc',chip:'↓ Đi xuống', title:'Đi xuống'},
+  {dir:'harm',chip:'Cùng lúc',   title:'Vang cùng lúc'},
+  {dir:'mix', chip:'Trộn',       title:'Trộn 3 kiểu, đổi quãng tám'}
 ];
+
+// Mỗi level cộng dồn thêm quãng, theo độ phức tạp của tỉ số bồi âm
+let ivPool=[];
+const INTERVAL_LEVELS=[
+  {id:'octave', name:'Đồng âm & Quãng 8', add:['P1','P8']},
+  {id:'fifth',  name:'Thêm 5 đúng',       add:['P5']},
+  {id:'fourth', name:'Thêm 4 đúng',       add:['P4']},
+  {id:'thirds', name:'Thêm quãng 3',      add:['m3','M3']},
+  {id:'sixths', name:'Thêm quãng 6',      add:['m6','M6']},
+  {id:'seconds',name:'Thêm quãng 2',      add:['m2','M2']},
+  {id:'seventh',name:'Thêm quãng 7 & tam cung', add:['m7','M7','TT']},
+  {id:'all',    name:'Tổng hợp 13 quãng', add:[]}
+].map(l=>{
+  ivPool=ivPool.concat(l.add);
+  const items=ALL_INTERVALS.filter(x=>ivPool.includes(x.id));
+  return{
+    id:l.id,name:l.name,locked:true,
+    scaleText:items.map(x=>x.label).join(' · '),
+    stages:IV_DIRS.map(v=>({
+      id:`intervals:${l.id}:${v.dir}`,size:items.length,dir:v.dir,
+      title:v.title,chip:v.chip,minQuestions:20,items
+    }))
+  };
+});
 
 /* =================== CHẾ ĐỘ 3: HỢP ÂM (CHORDS) =================== */
 const ALL_CHORDS=[
-  {id:'Maj',label:'Major',alt:'Trưởng (1-3-5)',intervals:[0,4,7]},
-  {id:'Min',label:'Minor',alt:'Thứ (1-♭3-5)',intervals:[0,3,7]},
-  {id:'Dim',label:'Dim',alt:'Giảm (1-♭3-♭5)',intervals:[0,3,6]},
-  {id:'Aug',label:'Aug',alt:'Tăng (1-3-♯5)',intervals:[0,4,8]},
-  {id:'Sus2',label:'Sus2',alt:'Treo bậc 2 (1-2-5)',intervals:[0,2,7]},
-  {id:'Sus4',label:'Sus4',alt:'Treo bậc 4 (1-4-5)',intervals:[0,5,7]},
-  {id:'Maj7',label:'Maj7',alt:'Trưởng 7 (1-3-5-7)',intervals:[0,4,7,11]},
-  {id:'Dom7',label:'7',alt:'Át 7 (1-3-5-♭7)',intervals:[0,4,7,10]},
-  {id:'Min7',label:'m7',alt:'Thứ 7 (1-♭3-5-♭7)',intervals:[0,3,7,10]},
-  {id:'m7b5',label:'m7♭5',alt:'Nửa giảm (1-♭3-♭5-♭7)',intervals:[0,3,6,10]},
-  {id:'Dim7',label:'dim7',alt:'Giảm 7 (1-♭3-♭5-𝄫7)',intervals:[0,3,6,9]},
-  {id:'Add9',label:'add9',alt:'Thêm bậc 9 (1-3-5-9)',intervals:[0,4,7,14]}
+  {id:'Maj',label:'Major',alt:'Trưởng (1-3-5)',intervals:[0,4,7],steps:[0,2,4]},
+  {id:'Min',label:'Minor',alt:'Thứ (1-♭3-5)',intervals:[0,3,7],steps:[0,2,4]},
+  {id:'Dim',label:'Dim',alt:'Giảm (1-♭3-♭5)',intervals:[0,3,6],steps:[0,2,4]},
+  {id:'Aug',label:'Aug',alt:'Tăng (1-3-♯5)',intervals:[0,4,8],steps:[0,2,4]},
+  {id:'Sus2',label:'Sus2',alt:'Treo bậc 2 (1-2-5)',intervals:[0,2,7],steps:[0,1,4]},
+  {id:'Sus4',label:'Sus4',alt:'Treo bậc 4 (1-4-5)',intervals:[0,5,7],steps:[0,3,4]},
+  {id:'Maj7',label:'Maj7',alt:'Trưởng 7 (1-3-5-7)',intervals:[0,4,7,11],steps:[0,2,4,6]},
+  {id:'Dom7',label:'7',alt:'Át 7 (1-3-5-♭7)',intervals:[0,4,7,10],steps:[0,2,4,6]},
+  {id:'Min7',label:'m7',alt:'Thứ 7 (1-♭3-5-♭7)',intervals:[0,3,7,10],steps:[0,2,4,6]},
+  {id:'m7b5',label:'m7♭5',alt:'Nửa giảm (1-♭3-♭5-♭7)',intervals:[0,3,6,10],steps:[0,2,4,6]},
+  {id:'Dim7',label:'dim7',alt:'Giảm 7 (1-♭3-♭5-𝄫7)',intervals:[0,3,6,9],steps:[0,2,4,6]},
+  {id:'Add9',label:'add9',alt:'Thêm bậc 9 (1-3-5-9)',intervals:[0,4,7,14],steps:[0,2,4,8]}
 ];
 const chPick=ids=>ids.map(id=>ALL_CHORDS.find(x=>x.id===id));
 
@@ -183,17 +193,17 @@ const CHORD_LEVELS=[
 
 /* =================== CHẾ ĐỘ 4: ÂM GIAI (SCALES) =================== */
 const ALL_SCALES=[
-  {id:'Major',label:'Major',alt:'Ionian (1 2 3 4 5 6 7)',intervals:[0,2,4,5,7,9,11,12]},
-  {id:'NatMin',label:'Nat. Minor',alt:'Thứ tự nhiên (Aeolian)',intervals:[0,2,3,5,7,8,10,12]},
-  {id:'HarmMin',label:'Harm. Minor',alt:'Thứ hòa âm (♯7)',intervals:[0,2,3,5,7,8,11,12]},
-  {id:'MelMin',label:'Mel. Minor',alt:'Thứ giai điệu (♯6 ♯7)',intervals:[0,2,3,5,7,9,11,12]},
-  {id:'Dorian',label:'Dorian',alt:'Điệu thức Dorian (♮6)',intervals:[0,2,3,5,7,9,10,12]},
-  {id:'Phrygian',label:'Phrygian',alt:'Điệu thức Phrygian (♭2)',intervals:[0,1,3,5,7,8,10,12]},
-  {id:'Lydian',label:'Lydian',alt:'Điệu thức Lydian (♯4)',intervals:[0,2,4,6,7,9,11,12]},
-  {id:'Mixolydian',label:'Mixolydian',alt:'Điệu thức Mixolydian (♭7)',intervals:[0,2,4,5,7,9,10,12]},
-  {id:'MajPent',label:'Maj Pentatonic',alt:'Ngũ cung trưởng',intervals:[0,2,4,7,9,12]},
-  {id:'MinPent',label:'Min Pentatonic',alt:'Ngũ cung thứ',intervals:[0,3,5,7,10,12]},
-  {id:'Blues',label:'Blues',alt:'Âm giai Blues (♭5)',intervals:[0,3,5,6,7,10,12]}
+  {id:'Major',label:'Major',alt:'Ionian (1 2 3 4 5 6 7)',intervals:[0,2,4,5,7,9,11,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'NatMin',label:'Nat. Minor',alt:'Thứ tự nhiên (Aeolian)',intervals:[0,2,3,5,7,8,10,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'HarmMin',label:'Harm. Minor',alt:'Thứ hòa âm (♯7)',intervals:[0,2,3,5,7,8,11,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'MelMin',label:'Mel. Minor',alt:'Thứ giai điệu (♯6 ♯7)',intervals:[0,2,3,5,7,9,11,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'Dorian',label:'Dorian',alt:'Điệu thức Dorian (♮6)',intervals:[0,2,3,5,7,9,10,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'Phrygian',label:'Phrygian',alt:'Điệu thức Phrygian (♭2)',intervals:[0,1,3,5,7,8,10,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'Lydian',label:'Lydian',alt:'Điệu thức Lydian (♯4)',intervals:[0,2,4,6,7,9,11,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'Mixolydian',label:'Mixolydian',alt:'Điệu thức Mixolydian (♭7)',intervals:[0,2,4,5,7,9,10,12],steps:[0,1,2,3,4,5,6,7]},
+  {id:'MajPent',label:'Maj Pentatonic',alt:'Ngũ cung trưởng',intervals:[0,2,4,7,9,12],steps:[0,1,2,4,5,7]},
+  {id:'MinPent',label:'Min Pentatonic',alt:'Ngũ cung thứ',intervals:[0,3,5,7,10,12],steps:[0,2,3,4,6,7]},
+  {id:'Blues',label:'Blues',alt:'Âm giai Blues (♭5)',intervals:[0,3,5,6,7,10,12],steps:[0,2,3,4,4,6,7]}
 ];
 const scPick=ids=>ids.map(id=>ALL_SCALES.find(x=>x.id===id));
 
@@ -267,7 +277,7 @@ const MODES={
   },
   intervals:{
     name:'Quãng',
-    tip:'Luyện nhận diện khoảng cách cao độ giữa 2 nốt theo tầng khóa biểu. Bạn có thể chọn phát rải từng nốt hoặc vang cùng lúc trong phần Cài đặt.',
+    tip:'Đi từ quãng đơn giản đến phức tạp. Đạt 80% trên ít nhất 20 câu để mở chặng sau.',
     hint:'Nghe và chọn tên quãng',
     levels:INTERVAL_LEVELS
   },
@@ -305,3 +315,15 @@ const INSTR={
  voice:   {name:'Giọng người',kind:'sus',h:[1,.7,.55,.35,.22,.15,.1,.07,.05],a:.1,rel:.25,vib:{rate:5.6,cents:9,delay:.3},
            formants:[[700,6,1.6],[1150,8,1.3],[2600,10,.5]],direct:.3,lp:[14,14],peak:1}
 };
+/* =================== ID CỐ ĐỊNH CHO TIẾN ĐỘ =================== */
+// Không đổi các ID đã phát hành; level mới phải có ID mới
+const LEVEL_IDS={
+  notes:['c-major','a-minor','g-major','e-minor','d-major','b-minor','f-major','d-minor','g-minor','chromatic'],
+  chords:['triads','sus','sevenths','all'],
+  scales:['major-minor','modes','pentatonic'],
+  challenge:['survival','sprint','master']
+};
+Object.entries(LEVEL_IDS).forEach(([mode,ids])=>MODES[mode].levels.forEach((l,li)=>{
+  l.id=ids[li];
+  l.stages.forEach(st=>{st.id=`${mode}:${l.id}:${st.items.map(x=>x.id).join(',')}`});
+}));
