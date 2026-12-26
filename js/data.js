@@ -135,7 +135,7 @@ const INTERVAL_LEVELS=[
     scaleText:items.map(x=>x.label).join(' · '),
     stages:IV_DIRS.map(v=>({
       id:`intervals:${l.id}:${v.dir}`,size:items.length,dir:v.dir,
-      title:v.title,chip:v.chip,minQuestions:20,items
+      title:v.title,chip:v.chip,items
     }))
   };
 });
@@ -240,7 +240,7 @@ const CHALLENGE_LEVELS=[
     name:'Sinh Tồn Diatonic (3 Mạng)',
     scaleText:'7 nốt C Major · Sai tối đa 3 lần · Bật xóa trí nhớ',
     stages:[
-      {size:7,full:true,title:'Sinh tồn 25 câu (3 mạng)',chip:'Bắt đầu thử thách',
+      {size:7,full:true,title:'Sinh tồn (3 mạng)',chip:'Bắt đầu thử thách',
        challenge:{lives:3,timeLimit:0,forceReset:true,randomOct:true},
        items:'C D E F G A B'.split(' ').map(N).map(x=>({...x,id:x.label,intervals:[0]}))}
     ]
@@ -277,7 +277,7 @@ const MODES={
   },
   intervals:{
     name:'Quãng',
-    tip:'Đi từ quãng đơn giản đến phức tạp. Đạt 80% trên ít nhất 20 câu để mở chặng sau.',
+    tip:'Đi từ quãng đơn giản đến phức tạp. Đạt 80% để mở chặng sau, hoặc bật “Mở khoá tất cả level” trong Cài đặt.',
     hint:'Nghe và chọn tên quãng',
     levels:INTERVAL_LEVELS
   },

@@ -19,7 +19,7 @@ function finish(customReason){
   const avgRep=(q.log.reduce((a,x)=>a+x.replays,0)/total).toFixed(1);
   const key=MODES[q.mode].levels[q.li].stages[q.si].id;
   const survived=!q.challenge||!q.challenge.lives||q.lives>0;
-  const enough=q.challenge?total>=Math.min(10,q.N):total>=(MODES[q.mode].levels[q.li].stages[q.si].minQuestions||0);
+  const enough=q.challenge?total>=Math.min(10,q.N):(!MODES[q.mode].levels[q.li].locked||total>=q.items.length);
   const pass=survived&&enough&&acc>=80;
 
   if(survived&&enough){
@@ -30,6 +30,7 @@ function finish(customReason){
   $('#rScore').innerHTML=`${right}<small>/${total}</small>`;
   $('#rVerdict').textContent=customReason
     ?`${customReason} (${acc}%)`
+    :!q.challenge&&!enough?`${acc}% · Chặng này có ${q.items.length} quãng, chọn nhiều câu hơn để tính đạt`
     :(acc>=95?`${acc}% · Tai nghe xuất sắc!`:pass?`${acc}% · Hoàn thành chặng này`:`${acc}% · Cần luyện thêm trước khi sang chặng sau`);
 
   const thirdKpi=q.challenge

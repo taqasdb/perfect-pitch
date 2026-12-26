@@ -284,6 +284,7 @@ function closeSheet(){
   }
   saveState();
   $('#sheet').hidden=true;
+  renderHome();
   renderQuick();
 }
 $('#openSettings').addEventListener('click',openSheet);
