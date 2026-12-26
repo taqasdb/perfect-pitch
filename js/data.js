@@ -109,34 +109,60 @@ const ALL_INTERVALS=[
 ].map(([id,alt,semi,step])=>({id,label:id,alt,intervals:[0,semi],steps:[0,step]}));
 const ivPick=ids=>ids.map(id=>ALL_INTERVALS.find(x=>x.id===id));
 
-const IV_DIRS=[
-  {dir:'asc', chip:'↑ Đi lên',   title:'Đi lên'},
-  {dir:'desc',chip:'↓ Đi xuống', title:'Đi xuống'},
-  {dir:'harm',chip:'Cùng lúc',   title:'Vang cùng lúc'},
-  {dir:'mix', chip:'Trộn',       title:'Trộn 3 kiểu, đổi quãng tám'}
-];
+const IV_DIRS={
+  asc:{chip:'↑ Đi lên',title:'Đi lên'},
+  desc:{chip:'↓ Đi xuống',title:'Đi xuống'},
+  harm:{chip:'Cùng lúc',title:'Vang cùng lúc'},
+  mix:{chip:'Trộn',title:'Trộn 3 kiểu'}
+};
 
-// Mỗi level cộng dồn thêm quãng, theo độ phức tạp của tỉ số bồi âm
+// Một chặng: hướng phát + nốt tự nhiên (phím trắng) hay đủ 12 nốt
+function ivStage(levelId,prefix,dir,natural,items,group){
+  const notes=natural?'Tự nhiên':'12 nốt';
+  return{
+    id:`intervals:${levelId}:${prefix}${dir}`,dir,natural,items,group,size:items.length,
+    chip:IV_DIRS[dir].chip,note:notes,
+    title:`${group} · ${IV_DIRS[dir].title} · ${notes}`
+  };
+}
+
+// Mỗi level cộng dồn thêm quãng, theo độ phức tạp của tỉ số bồi âm.
+// pair: luyện riêng các quãng mới trước khi gộp. pairNatural: 3 chặng riêng có dùng nốt tự nhiên không.
 let ivPool=[];
 const INTERVAL_LEVELS=[
   {id:'octave', name:'Đồng âm & Quãng 8', add:['P1','P8']},
   {id:'fifth',  name:'Thêm 5 đúng',       add:['P5']},
   {id:'fourth', name:'Thêm 4 đúng',       add:['P4']},
-  {id:'thirds', name:'Thêm quãng 3',      add:['m3','M3']},
-  {id:'sixths', name:'Thêm quãng 6',      add:['m6','M6']},
-  {id:'seconds',name:'Thêm quãng 2',      add:['m2','M2']},
-  {id:'seventh',name:'Thêm quãng 7 & tam cung', add:['m7','M7','TT']},
+  {id:'thirds', name:'Quãng 3',           add:['m3','M3'], pair:'3 thứ · 3 trưởng'},
+  {id:'sixths', name:'Quãng 6',           add:['m6','M6'], pair:'6 thứ · 6 trưởng'},
+  // m2 chỉ có E–F và B–C trên nốt tự nhiên nên chuyển sang 12 nốt sớm
+  {id:'seconds',name:'Quãng 2',           add:['m2','M2'], pair:'2 thứ · 2 trưởng', pairNatural:[true,false,false]},
+  {id:'seventh',name:'Quãng 7 & tam cung',add:['m7','M7','TT'], pair:'7 thứ · 7 trưởng · tam cung'},
   {id:'all',    name:'Tổng hợp 13 quãng', add:[]}
 ].map(l=>{
   ivPool=ivPool.concat(l.add);
   const items=ALL_INTERVALS.filter(x=>ivPool.includes(x.id));
+  const merged=`Gộp ${items.length} quãng`;
+  const dirs=['asc','desc','harm'];
+  let stages;
+  if(l.pair){
+    const own=ALL_INTERVALS.filter(x=>l.add.includes(x.id));
+    const group=`Riêng: ${l.pair}`;
+    const nat=l.pairNatural||[true,true,true];
+    stages=[
+      ...dirs.map((d,i)=>ivStage(l.id,'pair-',d,nat[i],own,group)),
+      ivStage(l.id,'pair-','mix',false,own,group),
+      ...dirs.map(d=>ivStage(l.id,'',d,true,items,merged)),
+      ivStage(l.id,'','mix',false,items,merged)
+    ];
+  }else{
+    const nat=l.id!=='all';
+    stages=[...dirs.map(d=>ivStage(l.id,'',d,nat,items,merged)),ivStage(l.id,'','mix',false,items,merged)];
+  }
   return{
     id:l.id,name:l.name,locked:true,
     scaleText:items.map(x=>x.label).join(' · '),
-    stages:IV_DIRS.map(v=>({
-      id:`intervals:${l.id}:${v.dir}`,size:items.length,dir:v.dir,
-      title:v.title,chip:v.chip,minQuestions:20,items
-    }))
+    stages
   };
 });
 
@@ -240,7 +266,7 @@ const CHALLENGE_LEVELS=[
     name:'Sinh Tồn Diatonic (3 Mạng)',
     scaleText:'7 nốt C Major · Sai tối đa 3 lần · Bật xóa trí nhớ',
     stages:[
-      {size:7,full:true,title:'Sinh tồn 25 câu (3 mạng)',chip:'Bắt đầu thử thách',
+      {size:7,full:true,title:'Sinh tồn (3 mạng)',chip:'Bắt đầu thử thách',
        challenge:{lives:3,timeLimit:0,forceReset:true,randomOct:true},
        items:'C D E F G A B'.split(' ').map(N).map(x=>({...x,id:x.label,intervals:[0]}))}
     ]
@@ -277,7 +303,7 @@ const MODES={
   },
   intervals:{
     name:'Quãng',
-    tip:'Đi từ quãng đơn giản đến phức tạp. Đạt 80% trên ít nhất 20 câu để mở chặng sau.',
+    tip:'Luyện riêng từng cặp quãng rồi mới gộp, từ nốt tự nhiên đến 12 nốt. Đạt 80% để mở chặng sau, hoặc bật “Mở khoá tất cả level” trong Cài đặt.',
     hint:'Nghe và chọn tên quãng',
     levels:INTERVAL_LEVELS
   },

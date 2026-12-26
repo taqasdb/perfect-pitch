@@ -61,7 +61,7 @@ function getValidRootsForItem(item,span,lo,hi,keyTierId){
   return{roots:baseRoots,tierLabel:'',preferFlat:Boolean(tier.preferFlat)};
 }
 
-function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null){
+function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null,natural=false){
   normalizeState();
   const lo=S.minMidi;
   const hi=S.maxMidi;
@@ -91,9 +91,15 @@ function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null){
   }
 
   const maxIv=Math.max(...item.intervals);
-  const {roots:validRoots,tierLabel,preferFlat}=mode==='chords'
+  let {roots:validRoots,tierLabel,preferFlat}=mode==='chords'
     ?getValidRootsForItem(item,maxIv,lo,hi,keyTierId)
     :{roots:getValidRootsForSpan(maxIv,lo,hi),tierLabel:'',preferFlat:false};
+
+  if(natural){
+    const white=[0,2,4,5,7,9,11];
+    const only=validRoots.filter(r=>item.intervals.every(iv=>white.includes((r+iv)%12)));
+    if(only.length)validRoots=only;
+  }
 
   let rootMidi;
   if(validRoots.length){

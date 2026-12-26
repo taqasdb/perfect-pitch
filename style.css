@@ -1633,3 +1633,38 @@ h1 {
   cursor: not-allowed;
   transform: none;
 }
+
+/* ---------- Chặng luyện quãng: điện thoại 2 cột, màn rộng 4 cột ---------- */
+.chips.iv {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+
+.chip em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@media (min-width:600px) {
+  /* level đang mở chiếm cả hàng */
+  #levels .lv:has(.stages) { grid-column: 1 / -1; }
+  .chips.iv { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
+/* Gợi ý số phím, chỉ hiện khi có chuột và bàn phím */
+@media (hover:hover) and (pointer:fine) {
+  #grid { counter-reset: key; }
+  .nb { position: relative; counter-increment: key; }
+  .nb:nth-child(-n+10)::before {
+    content: counter(key);
+    position: absolute;
+    top: 6px;
+    left: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .nb:nth-child(10)::before { content: "0"; }
+}

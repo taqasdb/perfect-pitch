@@ -27,7 +27,8 @@ const S={
   playStyle:'both',
   pitchReset:false,
   shuffle:false,
-  hard:false
+  hard:false,
+  unlockAll:false
 };
 const progress={};
 let openLevel=0;
@@ -60,6 +61,7 @@ function normalizeState(){
   if(S.minMidi>S.maxMidi)S.maxMidi=S.minMidi;
   S.noteDur=clampNoteDur(S.noteDur,3);
   S.dur=clampDur(S.dur,10);
+  if(![10,15,20,25].includes(S.N))S.N=25;
 }
 
 function loadState(){
@@ -98,7 +100,7 @@ migrateProgress();
 // Level có khóa: chặng mở khi chặng liền trước đã đạt
 function isUnlocked(mode,li,si){
   const levels=MODES[mode].levels,l=levels[li];
-  if(!l.locked||progress[l.stages[si].id]!=null||(li===0&&si===0))return true;
+  if(S.unlockAll||!l.locked||progress[l.stages[si].id]!=null||(li===0&&si===0))return true;
   const prev=si>0?l.stages[si-1]:levels[li-1].stages[levels[li-1].stages.length-1];
   return progress[prev.id]>=80;
 }

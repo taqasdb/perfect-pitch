@@ -7,12 +7,13 @@ function startQuiz(li,si,weak){
   const mode=S.mode;
   const l=MODES[mode].levels[li],st=l.stages[si];
   const ch=st.challenge||null;
-  const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:Math.max(S.N,st.minQuestions||0);
+  const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:S.N;
 
   q={
     mode,li,si,items:st.items,
     keyTier:st.keyTier||null,
     dir:st.dir||null,
+    natural:Boolean(st.natural),
     deck:buildDeck(st.items,totalQ,weak),
     N:totalQ,idx:0,log:[],
     locked:false,replays:0,
@@ -82,7 +83,7 @@ function nextQuestion(){
   if(q.idx>=q.N)return finish();
   q.item=q.deck[q.idx];
   const useRandomOct=(q.challenge&&q.challenge.randomOct)||q.dir==='mix'||S.octave==='random';
-  const built=buildQuestionAudio(q.mode,q.item,useRandomOct,q.keyTier,q.dir);
+  const built=buildQuestionAudio(q.mode,q.item,useRandomOct,q.keyTier,q.dir,q.natural);
   q.rootMidi=built.rootMidi;
   q.events=built.events;
   q.info=built.info;

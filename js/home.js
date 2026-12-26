@@ -22,20 +22,21 @@ $('#modeTabs').addEventListener('click',e=>{
 function stagesHTML(li){
   const levels=MODES[S.mode].levels;
   const l=levels[li];
-  let html='<div class="stages">',lastSize=null;
+  let html='<div class="stages">',lastGroup=null;
   l.stages.forEach((st,si)=>{
-    if(st.size!==lastSize){
-      if(lastSize!==null)html+='</div></div>';
-      const grpLabel=S.mode==='notes'
+    const group=st.group||st.size;
+    if(group!==lastGroup){
+      if(lastGroup!==null)html+='</div></div>';
+      const grpLabel=st.group?st.group:S.mode==='notes'
         ?(st.full?(l.chromatic?'Toàn bộ 12 nốt':'Cả âm giai'):st.size+' nốt')
         :(st.full?'Thử thách tổng hợp':`${st.size} lựa chọn`);
-      html+=`<div class="grp"><div class="gl">${grpLabel}</div><div class="chips">`;
-      lastSize=st.size;
+      html+=`<div class="grp"><div class="gl">${grpLabel}</div><div class="chips ${st.group?'iv':''}">`;
+      lastGroup=group;
     }
     const best=progress[st.id];
     const locked=!isUnlocked(S.mode,li,si);
     const done=best>=80;
-    html+=`<button type="button" class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}" ${locked?'disabled':''}>${locked?'🔒 ':''}${escapeHtml(st.chip)}${best!=null?`<i>${best}%</i>`:''}</button>`;
+    html+=`<button type="button" class="chip ${done?'done':''}" data-lv="${li}" data-st="${si}" ${locked?'disabled':''}>${locked?'🔒 ':''}${escapeHtml(st.chip)}${st.note?`<em>${st.note}</em>`:''}${best!=null?`<i>${best}%</i>`:''}</button>`;
   });
   return html+'</div></div></div>';
 }
