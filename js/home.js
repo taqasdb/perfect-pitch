@@ -62,3 +62,45 @@ $('#levels').addEventListener('click',e=>{
   const c=e.target.closest('.chip');
   if(c)startQuiz(+c.dataset.lv,+c.dataset.st);
 });
+
+/* ---------- Trang chính: 3 lựa chọn ---------- */
+function renderStart(){
+  document.querySelectorAll('[data-prog]').forEach(el=>{
+    const all=MODES[el.dataset.prog].levels.flatMap(l=>l.stages);
+    el.textContent=`${all.filter(s=>progress[s.id]>=80).length}/${all.length}`;
+  });
+  const last=S.last,level=last&&MODES[last.mode]?.levels[last.li];
+  const st=level?.stages[last.si];
+  const btn=$('#resumeLast');
+  btn.hidden=!st;
+  if(st)btn.innerHTML=`<span class="pick-ico" aria-hidden="true">▶</span><span class="pick-txt"><b>Tiếp tục</b><small>${escapeHtml(`${MODES[last.mode].name} · ${level.name} · ${st.title}`)}</small></span>`;
+}
+function openMode(mode){
+  S.mode=mode;openLevel=0;saveState();renderHome();show('home');
+}
+function enterLibrary(){
+  if(!history.state)history.pushState({lib:true},'');
+}
+function goStart(){
+  q=null;renderStart();show('start');
+}
+$('#start').addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]');
+  if(go){enterLibrary();openMode(go.dataset.go);return}
+  if(e.target.closest('#resumeLast')&&S.last){
+    const {mode,li,si}=S.last;
+    enterLibrary();S.mode=mode;openLevel=li;renderHome();startQuiz(li,si);
+  }
+});
+$('#backStart').addEventListener('click',()=>{
+  if(history.state)history.back();else goStart();
+});
+// Nút Back của điện thoại: đang làm bài thì tạm dừng, ở ngoài thì về trang chính
+window.addEventListener('popstate',()=>{
+  if(!$('#quiz').hidden){
+    enterLibrary();
+    if($('#pause').hidden)$('#pauseBtn').click();
+    return;
+  }
+  goStart();
+});

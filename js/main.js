@@ -7,7 +7,9 @@ if('serviceWorker' in navigator){
 initDurControl();
 initRangeControls();
 renderHome();
+renderStart();
 renderQuick();
+$('#startSettings').addEventListener('click',openSheet);
 renderDurUI();
 renderRangeUI();
 

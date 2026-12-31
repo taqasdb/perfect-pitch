@@ -29,7 +29,8 @@ const S={
   shuffle:false,
   randomInstr:false,
   hard:false,
-  unlockAll:false
+  unlockAll:false,
+  last:null
 };
 const progress={};
 let openLevel=0;
@@ -107,7 +108,7 @@ function isUnlocked(mode,li,si){
 }
 
 function show(id){
-  ['home','quiz','result'].forEach(s=>$('#'+s).hidden=s!==id);
+  ['start','home','quiz','result'].forEach(s=>$('#'+s).hidden=s!==id);
   window.scrollTo(0,0);
 }
 

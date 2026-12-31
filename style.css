@@ -1668,3 +1668,17 @@ h1 {
   }
   .nb:nth-child(10)::before { content: "0"; }
 }
+
+/* ---------- Trang chính ---------- */
+.picks{display:grid;gap:12px}
+.pick{display:flex;align-items:center;gap:14px;width:100%;min-height:96px;padding:18px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:22px;cursor:pointer}
+.pick:hover,.pick:focus-visible{border-color:var(--accent)}
+.pick-ico{font-size:34px}
+.pick-txt{flex:1;min-width:0}
+.pick-txt b{display:block;font-size:20px}
+.pick-txt small,.pick-prog{color:var(--muted)}
+.pick-resume{min-height:0;margin-bottom:14px;border-color:var(--accent)}
+.pick-resume[hidden]{display:none}
+.extra{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.back{margin-bottom:8px}
+.top-actions{display:flex;gap:8px;flex-shrink:0}

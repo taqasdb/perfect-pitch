@@ -7,6 +7,8 @@ function startQuiz(li,si,weak){
   const mode=S.mode;
   const l=MODES[mode].levels[li],st=l.stages[si];
   const ch=st.challenge||null;
+  S.last={mode,li,si};
+  saveState();
   const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:S.N;
 
   q={

@@ -17,10 +17,46 @@
 <body>
 
 <!-- HOME -->
-<section id="home" class="screen">
+<section id="start" class="screen">
   <div class="top">
     <div>
-      <h1>Perfect Pitch <span class="badge">V2.0</span></h1>
+      <h1>Perfect Pitch</h1>
+      <p class="sub">Hôm nay bạn muốn luyện gì?</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="ghost" id="langBtn">EN</button>
+      <button type="button" class="ghost" id="startSettings">Cài đặt</button>
+    </div>
+  </div>
+  <button type="button" class="pick pick-resume" id="resumeLast" hidden></button>
+  <div class="picks">
+    <button type="button" class="pick" data-go="notes">
+      <span class="pick-ico" aria-hidden="true">🎵</span>
+      <span class="pick-txt"><b>Nốt nhạc</b><small>Nghe và gọi tên nốt</small></span>
+      <span class="pick-prog" data-prog="notes"></span>
+    </button>
+    <button type="button" class="pick" data-go="intervals">
+      <span class="pick-ico" aria-hidden="true">📏</span>
+      <span class="pick-txt"><b>Quãng</b><small>Khoảng cách giữa hai nốt</small></span>
+      <span class="pick-prog" data-prog="intervals"></span>
+    </button>
+    <button type="button" class="pick" data-go="chords">
+      <span class="pick-ico" aria-hidden="true">🎹</span>
+      <span class="pick-txt"><b>Hợp âm</b><small>Nhận ra màu sắc hợp âm</small></span>
+      <span class="pick-prog" data-prog="chords"></span>
+    </button>
+  </div>
+  <div class="extra">
+    <button type="button" class="ghost" data-go="scales">🎼 Âm giai</button>
+    <button type="button" class="ghost" data-go="challenge">🔥 Thử thách</button>
+  </div>
+</section>
+
+<section id="home" class="screen" hidden>
+  <div class="top">
+    <div>
+      <button type="button" class="ghost back" id="backStart">← Trang chính</button>
+      <h1>Perfect Pitch <span class="badge">V3.0</span></h1>
       <p class="sub">Luyện tai nghe nhạc &amp; cảm âm nâng cao</p>
     </div>
     <button type="button" class="ghost" id="openSettings">Cài đặt</button>
@@ -186,5 +222,6 @@
 <script src="js/result.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/main.js"></script>
+<script src="js/i18n.js"></script>
 </body>
 </html>
