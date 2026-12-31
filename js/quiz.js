@@ -100,6 +100,9 @@ function nextQuestion(){
   $('#hint').hidden=false;
   updateProgress();
   startQuestionTimer(true);
+  q.armAt=Infinity; // đồng hồ chờ tới khi âm phát xong lượt nốt
+  const keys=Object.keys(INSTR);
+  q.instr=S.randomInstr?keys[Math.floor(Math.random()*keys.length)]:null;
 
   clearTimeout(q.timer);
   const needReset=(q.idx>0)&&((q.challenge&&q.challenge.forceReset)||S.pitchReset);
@@ -218,7 +221,7 @@ function resumeQuiz(){
     if(!$('#nextBtn')){q.idx++;nextQuestion()}
     return;
   }
-  q.qLastTick=performance.now();
+  if(!q.qElapsedMs)q.armAt=Infinity;
   startQuestionTimer(false);
   playCurrent(false);
 }
@@ -230,6 +233,10 @@ $('#pauseBtn').addEventListener('click',()=>{
   $('#pause').hidden=false;
 });
 $('#resumeBtn').addEventListener('click',resumeQuiz);
+// Tự tạm dừng khi chuyển tab hoặc khóa màn hình
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&q&&!$('#quiz').hidden&&$('#pause').hidden)$('#pauseBtn').click();
+});
 $('#quitBtn').addEventListener('click',()=>{
   $('#pause').hidden=true;clearTimeout(q.timer);clearInterval(challengeTimer);stopQuestionTimer();syncDrainVisual(0,false);stopCur();orbOff();q=null;
   renderHome();show('home');

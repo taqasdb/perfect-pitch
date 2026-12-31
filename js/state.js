@@ -27,6 +27,7 @@ const S={
   playStyle:'both',
   pitchReset:false,
   shuffle:false,
+  randomInstr:false,
   hard:false,
   unlockAll:false
 };

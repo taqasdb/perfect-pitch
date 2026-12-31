@@ -197,5 +197,11 @@ function orbOff(){
 function playCurrent(manual){
   if(!q)return;
   if(manual)q.replays++;
-  orbOn(playSequence(q.events,S.instr));
+  const ms=playSequence(q.events,q.instr||S.instr);
+  if(q.armAt===Infinity){
+    // Bắt đầu tính giờ khoảng 1 giây sau khi nốt cuối cùng cất lên
+    const lastOnset=Math.max(...q.events.map(e=>e.offset||0));
+    q.armAt=performance.now()+((lastOnset+1)*1000);
+  }
+  orbOn(ms);
 }

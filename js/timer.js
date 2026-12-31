@@ -52,7 +52,7 @@ function startQuestionTimer(resetElapsed=true){
   const tick=now=>{
     if(!q||q.locked)return;
     if($('#pause').hidden){
-      q.qElapsedMs+=now-q.qLastTick;
+      q.qElapsedMs+=Math.max(0,now-Math.max(q.qLastTick,q.armAt||0));
     }
     q.qLastTick=now;
 
