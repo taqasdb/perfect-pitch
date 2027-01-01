@@ -25,9 +25,8 @@ document.addEventListener('keydown',e=>{
     document.querySelectorAll('#grid .nb')[(Number(e.key)+9)%10]?.click();
     return;
   }
-  if(e.key==='Backspace'){eraseSlot();return}
   // Nút đang được chọn bằng Tab thì để trình duyệt tự xử lý
   if(e.target.closest('button'))return;
   if(e.key===' '){e.preventDefault();$('#orb').click()}
-  else if(e.key==='Enter'){($('#nextBtn')||$('#checkBtn'))?.click()}
+  else if(e.key==='Enter'){$('#nextBtn')?.click()}
 });

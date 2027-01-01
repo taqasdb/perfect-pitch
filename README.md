@@ -1,6 +1,6 @@
 # 🎵 Perfect Pitch Trainer
 
-**Phiên bản: v4.1.0rc1** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+**Phiên bản: v4.1.0rc2** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
 
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
@@ -13,19 +13,19 @@
 |---|---|---|
 | 1 | Sửa lỗi lộ nốt gốc, khung tab con, **Màu hợp âm** | ✅ Xong (v4.1.0rc0) |
 | 2 | **Tên hợp âm** (trả lời nốt gốc + loại) | ✅ Xong (v4.1.0rc0) |
-| 3 | **Đệm hát**: 13 bài, định giọng, đoán bậc, vòng 4 hợp âm | ✅ Xong (v4.1.0rc1) |
+| 3 | **Đệm hát theo bài hát**: nghe giai điệu, chọn hợp âm theo ô nhịp (thay cho 13 bài của rc1) | ✅ Xong (v4.1.0rc2) |
 
 Cần làm trước khi phát hành v4.1.0:
 
 - [ ] Nghe thử âm thanh trên điện thoại thật (iOS, Android) với vài nhạc cụ.
 - [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
-- [ ] Nghe duyệt cách xếp bè và các vòng hợp âm ở bài 10–13.
+- [ ] Nghe duyệt **giai điệu và hợp âm của 8 bài** (nhập tay, chưa được người nghe kiểm tra), nhất là hợp âm màu vàng.
+- [ ] Thử độ trễ chạm trên tai nghe Bluetooth.
 
-### Thay đổi trong v4.1.0rc1
+### Thay đổi trong v4.1.0rc2
 
-* Tab **Đệm hát** với 13 bài (xem bảng bên dưới), mở khoá dần, đạt 80%.
-* Nút **Nghe giọng** phát lại câu định giọng; cài đặt “chỉ định giọng ở câu đầu”.
-* Trả lời sai nghe so sánh đúng / đã chọn; bậc hay nhầm vào thẻ **Cặp hay nhầm**.
+* **Đệm hát** làm lại: chọn bài hát, giai điệu một bè phát một lượt, mỗi ô nhịp chọn một hợp âm, chấm ngay.
+* Bỏ 13 bài định giọng / đoán bậc của rc1 (tiến độ của chúng không còn dùng).
 
 ### Thay đổi trong v4.1.0rc0
 
@@ -49,17 +49,19 @@ Chọn **nốt gốc** và **loại**, đúng cả hai mới tính điểm; kế
 
 ### Đệm hát
 
-| Level | Bài | Nội dung |
-|---|---|---|
-| 1. Ba hợp âm chính | 1, 2, 3 | Giọng C: I–V · giọng C: I–IV–V · giọng G: I–IV–V |
-| 2. Thêm bậc vi | 4, 5 | Giọng C · giọng G |
-| 3. Thêm bậc ii, iii | 6, 7 | Giọng C: thêm ii · đủ I–vi |
-| 4. Giọng thứ | 8, 9 | Am: i–iv–V · thêm III, VI, VII |
-| 5. Vòng 4 hợp âm | 10, 11, 12, 13 | I–IV–V · pop có vi · giọng thứ · tổng hợp, đổi giọng |
+| Mức | Bài |
+|---|---|
+| Dễ | Mary Had a Little Lamb · London Bridge · Wheels on the Bus |
+| Vừa | Twinkle Twinkle Little Star · Happy Birthday · Baby Shark |
+| Khó | Jingle Bells · We Wish You a Merry Christmas |
 
-* Bài 1–9: nghe câu định giọng (I–IV–V–I hoặc i–iv–V–i) rồi một hợp âm, chọn bậc.
-* Bài 10–13: nghe cả vòng, điền 4 ô rồi bấm **Kiểm tra** (`Backspace`, `Enter` trên máy tính). Điểm tính theo từng ô, mỗi bài tối đa 10 vòng, thời gian trả lời gấp ba.
-* Đệm hát dùng âm khu cố định (bass ở nốt gốc) và luôn đánh chùm; phạm vi nốt, quãng tám, kiểu phát và Pitch Reset không áp dụng.
+* Chọn tốc độ 60 / 80 / 100 BPM, âm sắc giai điệu, bật tắt gõ nhịp. Hợp âm vang bằng nhạc cụ trong Cài đặt.
+* Nghe hợp âm chủ, đếm một ô nhịp, rồi bài phát một lượt. Chạm hợp âm thì hợp âm vang ngay dưới giai điệu, không sửa được.
+* Chạm trễ tới 0,25 giây vẫn tính cho ô trước nếu ô đó trống; ô đã chọn thì chạm sớm 0,15 giây tính cho ô sau.
+* **Xanh**: hợp âm chuẩn · **Vàng**: hợp âm thay thế (vẫn tính điểm) · **Đỏ**: sai hoặc bỏ trống. Đạt từ 80%. Mọi bài mở sẵn.
+* Phím `1`–`7` chọn hợp âm, `Esc` dừng.
+
+Thêm bài mới trong `js/songs.js`: mỗi ô nhịp gồm giai điệu (`nốt:số phách`), hợp âm chuẩn và hợp âm thay thế. Chỉ dùng giai điệu thuộc phạm vi công cộng hoặc đã được cấp phép.
 
 ### Cặp hay nhầm
 
@@ -107,7 +109,8 @@ Mỗi lần nhầm, cặp đó được ghi lại (lưu trong trình duyệt, t�
     ├── quiz.js          # Luồng làm bài
     ├── result.js        # Kết quả
     ├── chords.js       # Tab hợp âm, trả lời hai bước, so sánh, cặp hay nhầm
-    ├── accomp.js       # Đệm hát: 13 bài, xếp bè, vòng hợp âm
+    ├── songs.js        # Đệm hát: dữ liệu bài hát
+    ├── accomp.js       # Đệm hát: phát bài, chấm theo ô nhịp
     ├── settings.js      # Cài đặt
     ├── main.js         # Khởi tạo
     └── i18n.js         # Song ngữ Việt / Anh

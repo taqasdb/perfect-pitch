@@ -26,7 +26,9 @@ const S={
   maxMidi:84,
   chordPlay:'harm',
   chordTab:'chords',
-  cadenceOnce:false,
+  songBpm:80,
+  melodyInstr:'voice',
+  songClick:true,
   pitchReset:false,
   shuffle:false,
   randomInstr:false,
@@ -77,6 +79,7 @@ function loadState(){
     if(saved.S)Object.assign(S,saved.S);
     if(saved.progress)Object.assign(progress,saved.progress);
     if(saved.conf)Object.assign(conf,saved.conf);
+    delete conf.accomp;   // dữ liệu của 13 bài đệm hát cũ
   }catch(e){}
   normalizeState();
 }
@@ -120,7 +123,7 @@ function isUnlocked(mode,li,si){
 }
 
 function show(id){
-  ['start','home','quiz','result'].forEach(s=>$('#'+s).hidden=s!==id);
+  ['start','home','song','quiz','result'].forEach(s=>$('#'+s).hidden=s!==id);
   window.scrollTo(0,0);
 }
 

@@ -21,8 +21,6 @@ function recordConfusion(pick){
   }else if(q.mode==='chordname'){
     noteConfusion('r',q.item.pc,pick.pc);
     noteConfusion('q',q.item.quality,pick.quality);
-  }else if(q.mode==='accomp'){
-    noteConfusion('d',q.item.id,pick.id);
   }else return;
   saveState();
 }
@@ -40,11 +38,7 @@ const uniq=list=>[...new Set(list)];
 function drillStage(mode,key){
   const [type,pair]=key.split(':'),[a,b]=pair.split('|');
   let items,extra={};
-  if(mode==='accomp'){
-    if(a[0]!==b[0])return null;
-    const k=a[0]==='m'?minorKey('A'):majorKey('C');
-    items=[a,b].map(id=>degItem(id,k));extra.keys=[k];
-  }else if(mode==='chords'){
+  if(mode==='chords'){
     if(type==='p'){items=POSITIONS.filter(x=>x.id===a||x.id===b);extra.qualities=['Maj','Min']}
     else items=chPick([a,b]);
   }else if(type==='r'){
@@ -53,8 +47,7 @@ function drillStage(mode,key){
     items=chordGrid([0,5,7],[a,b]);
   }
   if(items.length<2||items.some(x=>!x))return null;
-  const names=type==='d'?items.map(x=>x.alt)
-    :type==='r'?[SHARP[a],SHARP[b]]
+  const names=type==='r'?[SHARP[a],SHARP[b]]
     :type==='p'?items.map(x=>x.label)
     :[a,b].map(id=>ALL_CHORDS.find(x=>x.id===id).label);
   return{id:null,key,title:`Luyện cặp: ${names.join(' · ')}`,chip:names.join(' / '),items,...extra};
@@ -130,8 +123,7 @@ function addCompare(fb,pick){
   fb.insertBefore(box,fb.querySelector('#nextBtn'));
 }
 $('#arpBtn').addEventListener('click',()=>{
-  if(!q||!(q.chord||q.accomp))return;
+  if(!q||!q.chord)return;
   if(!q.locked)q.replays++;
-  if(q.accomp)playAccomp(q.accomp.chords,'arp');
-  else playChord(q.chord.midis,'arp');
+  playChord(q.chord.midis,'arp');
 });
