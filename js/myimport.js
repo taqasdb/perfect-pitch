@@ -5,10 +5,32 @@ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){re
 const KINDS={major:'',minor:'m',dominant:'7','minor-seventh':'m7','major-seventh':'maj7',diminished:'dim','suspended-fourth':'sus4','minor-sixth':'m6'};
 const STEPS={'-1':'♭',0:'',1:'♯'};
 
+// .mxl là file zip: lấy file bản nhạc bên trong
+async function readScore(file){
+  if(!/\.mxl$/i.test(file.name))return file.text();
+  const buf=await file.arrayBuffer(),v=new DataView(buf),dec=new TextDecoder();
+  let end=buf.byteLength-22;
+  while(end>=0&&v.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw new Error('File .mxl bị hỏng');
+  let p=v.getUint32(end+16,true);
+  for(let i=v.getUint16(end+10,true);i>0;i--){
+    const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nameLen=v.getUint16(p+28,true),at=v.getUint32(p+42,true);
+    const name=dec.decode(new Uint8Array(buf,p+46,nameLen));
+    if(!name.startsWith('META-INF')&&/\.(xml|musicxml)$/i.test(name)){
+      const start=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true);
+      const data=new Blob([new Uint8Array(buf,start,size)]);
+      if(method===0)return data.text();
+      return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    p+=46+nameLen+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  throw new Error('Không thấy bản nhạc trong file .mxl');
+}
+
 function parseXML(text,fileName){
   const doc=new DOMParser().parseFromString(text,'application/xml');
   const part=doc.querySelector('score-partwise > part');
-  if(!part)throw new Error('Cần file MusicXML không nén (.musicxml hoặc .xml)');
+  if(!part)throw new Error('Không đọc được file MusicXML');
   const val=(el,q)=>el.querySelector(q)?.textContent.trim();
   let div=1,meter=0,fifths=0,mode='major',chord=null,pickup='';
   const bars=[];
@@ -42,7 +64,7 @@ function parseXML(text,fileName){
     if(!notes.length)return;
     const str=notes.map(([n,l])=>n+':'+l).join(' ');
     const total=notes.reduce((a,n)=>a+n[1],0);
-    if(index===0&&total<meter-.01){pickup=str;return}
+    if(!bars.length&&index===0&&(total<meter-.01||!first)){pickup=str;return} // lấy đà hoặc câu dạo chưa có hợp âm
     if(!first)throw new Error('Ô '+(index+1)+' chưa có hợp âm');
     bars.push({m:str,c:first,y:[]});
   });
@@ -82,7 +104,7 @@ renderHome=function(...a){original(...a);box.hidden=S.mode!=='accomp'};
 $('#importFile').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   try{
-    const song=parseXML(await f.text(),f.name);
+    const song=parseXML(await readScore(f),f.name);
     localStorage.setItem(KEY,JSON.stringify([...load(),song]));
     location.reload();
   }catch(err){$('#importMsg').textContent=err.message;e.target.value=''}
