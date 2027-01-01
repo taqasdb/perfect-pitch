@@ -1,6 +1,6 @@
 # 🎵 Perfect Pitch Trainer
 
-**Phiên bản: v4.1.0rc3** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+**Phiên bản: v4.1.0rc4** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
 
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
@@ -20,8 +20,15 @@ Cần làm trước khi phát hành v4.1.0:
 
 - [ ] Nghe thử âm thanh trên điện thoại thật (iOS, Android) với vài nhạc cụ.
 - [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
-- [ ] Nghe duyệt **giai điệu và hợp âm của 35 bài** bằng nút Nghe mẫu (nhập tay, chưa được người nghe kiểm tra; riêng trường độ 5 bài dân ca là bản dựng lại), nhất là hợp âm màu vàng.
+- [ ] Nghe duyệt **giai điệu và hợp âm của 36 bài** bằng nút Nghe mẫu (nhập tay, chưa được người nghe kiểm tra; riêng trường độ 5 bài dân ca là bản dựng lại), nhất là hợp âm màu vàng.
 - [ ] Thử độ trễ chạm trên tai nghe Bluetooth.
+
+### Thay đổi trong v4.1.0rc4
+
+* Thêm bài Jesus Loves Me (chờ nghe duyệt).
+* Nhập bài riêng từ MusicXML (`.mxl`, `.musicxml`, `.xml`), chỉ lưu trên máy.
+* Thêm hợp âm m7, maj7, m6, dim, sus4; hợp âm thay thế được 0,8 điểm.
+* Deploy thêm bản thử từ nhánh `dev` tại `/dev/`.
 
 ### Thay đổi trong v4.1.0rc3
 
@@ -58,7 +65,7 @@ Chọn **nốt gốc** và **loại**, đúng cả hai mới tính điểm; kế
 
 | Mức | Bài |
 |---|---|
-| Dễ (11) | Mary Had a Little Lamb · London Bridge · Wheels on the Bus · Old MacDonald · This Old Man · Skip to My Lou · Hot Cross Buns · Clementine · Yankee Doodle · Oh! Susanna · If You're Happy and You Know It |
+| Dễ (12) | Mary Had a Little Lamb · London Bridge · Wheels on the Bus · Old MacDonald · This Old Man · Skip to My Lou · Hot Cross Buns · Clementine · Yankee Doodle · Oh! Susanna · If You're Happy and You Know It · Jesus Loves Me |
 | Vừa (11) | Twinkle Twinkle Little Star · Happy Birthday · Baby Shark · Silent Night · Ode to Joy · Auld Lang Syne · Amazing Grace · When the Saints Go Marching In · Red River Valley · Deck the Halls · Brahms' Lullaby |
 | Khó (8) | Jingle Bells · We Wish You a Merry Christmas · Joy to the World · The First Noel · O Christmas Tree · Greensleeves · Scarborough Fair · Bella Ciao |
 | Dân ca Việt Nam (5) | Bắc kim thang · Lý cây bông · Trống cơm · Xòe hoa · Inh lả ơi |

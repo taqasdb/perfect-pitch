@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -21,15 +21,31 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Dù push nhánh nào cũng dựng lại cả hai: main ở gốc, dev ở /dev/
       - uses: actions/checkout@v7
-
-      - name: Kiểm tra cú pháp JavaScript
-        run: for f in js/*.js sw.js; do node --check "$f"; done
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev
 
       - name: Gom file của trang web
         run: |
-          mkdir _site
-          cp -r index.html style.css sw.js manifest.webmanifest icons js _site/
+          build() {
+            (cd "$1" && for f in js/*.js sw.js; do node --check "$f" || exit 1; done) || return 1
+            mkdir -p "$2"
+            (cd "$1" && cp -r index.html style.css sw.js manifest.webmanifest icons js "$GITHUB_WORKSPACE/$2/")
+          }
+          build main _site
+          if build dev _site/dev; then
+            # Tách dữ liệu và cache của bản thử khỏi bản chính (chung một tên miền)
+            sed -i "s/'ppt\([-_]\)/'pptdev\1/g" _site/dev/sw.js _site/dev/js/*.js
+          else
+            echo "::warning::Nhánh dev lỗi, chỉ deploy main"
+            rm -rf _site/dev
+          fi
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
