@@ -10,9 +10,9 @@ MODES.accomp={
   name:'Đệm hát',
   tip:'Chọn bài và tốc độ. Nghe giai điệu rồi chạm hợp âm cho từng ô nhịp. Bài chỉ phát một lượt, chấm ngay.',
   hint:'',
-  levels:['Dễ','Vừa','Khó','Dân ca Việt Nam'].map((name,level)=>{
+  levels:['Dễ','Vừa','Khó','Dân ca Việt Nam','Thánh ca'].map((name,level)=>{
     const songs=SONGS.filter(s=>s.level===level);
-    return{id:['easy','medium','hard','folk'][level],name,locked:false,scaleText:songs.map(s=>s.title).join(' · '),
+    return{id:['easy','medium','hard','folk','hymn'][level],name,locked:false,scaleText:songs.map(s=>s.title).join(' · '),
       stages:songs.map(s=>({id:`accomp:song:${s.id}`,song:s,size:1,group:'Bài hát',chip:s.title,title:s.title}))};
   })
 };
@@ -49,9 +49,9 @@ function buildSong(song){
 
 /* ---------- Hợp âm ---------- */
 function chordMidis(name){
-  const m=/^([A-G])(♯|♭)?(m7|maj7|m6|m|7|dim|sus4)?$/.exec(name);
+  const m=/^([A-G])(♯|♭)?(m7|maj7|m6|m|7|6|dim|sus4)?$/.exec(name);
   const pc=(LET[m[1]]+(m[2]==='♯'?1:m[2]==='♭'?-1:0)+12)%12;
-  const intervals={m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],m6:[0,3,7,9],dim:[0,3,6],sus4:[0,5,7]}[m[3]]||[0,4,7];
+  const intervals={m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],m6:[0,3,7,9],6:[0,4,7,9],dim:[0,3,6],sus4:[0,5,7]}[m[3]]||[0,4,7];
   // Các bè trên nằm quanh C4–B4, dưới giai điệu; bass ở nốt gốc
   const upper=intervals.map(i=>60+(pc+i)%12).sort((a,b)=>a-b);
   return[45+(((pc-45)%12)+12)%12,...upper];
