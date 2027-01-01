@@ -71,7 +71,7 @@ $('#levels').addEventListener('click',e=>{
 /* ---------- Trang chính: 3 lựa chọn ---------- */
 function renderStart(){
   document.querySelectorAll('[data-prog]').forEach(el=>{
-    const modes=el.dataset.prog==='chords'?['chords','chordname']:[el.dataset.prog];
+    const modes=el.dataset.prog==='chords'?['chords','chordname','accomp']:[el.dataset.prog];
     const all=modes.flatMap(m=>MODES[m].levels).flatMap(l=>l.stages);
     el.textContent=`${all.filter(s=>progress[s.id]>=80).length}/${all.length}`;
   });

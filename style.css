@@ -1700,3 +1700,11 @@ h1 {
 #quiz.twostep .nb{min-height:52px;padding:6px 2px;font-size:18px;border-radius:14px}
 #quiz.twostep .nb.txt-sm{font-size:14px}
 #quiz.twostep .nb::before{content:none}
+
+/* ---------- Đệm hát ---------- */
+.tools{display:flex;gap:8px;justify-content:center}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{min-height:52px;border:1.5px dashed var(--line);border-radius:14px;background:var(--card);color:var(--muted);font-weight:800;font-size:18px}
+.slot.filled{border-style:solid;border-color:var(--accent);color:var(--ink)}
+.slot.ok{border-style:solid;border-color:var(--good);background:var(--goodbg);color:var(--good)}
+.slot.no{border-style:solid;border-color:var(--bad);background:var(--badbg);color:var(--bad)}

@@ -26,6 +26,7 @@ const S={
   maxMidi:84,
   chordPlay:'harm',
   chordTab:'chords',
+  cadenceOnce:false,
   pitchReset:false,
   shuffle:false,
   randomInstr:false,

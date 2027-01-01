@@ -41,7 +41,7 @@ function renderQuestionHint(){
 function startQuestionTimer(resetElapsed=true){
   stopQuestionTimer();
   if(!q)return;
-  const totalMs=Math.max(1000,S.dur*1000)*(q.mode==='chordname'?2:1);
+  const totalMs=Math.max(1000,S.dur*1000)*(q.accomp?.prog?3:q.mode==='chordname'?2:1);
   if(resetElapsed){
     q.qElapsedMs=0;
     syncDrainVisual(0,false);

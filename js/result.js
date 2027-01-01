@@ -22,7 +22,7 @@ function finish(customReason){
   const level=drill?{stages:[drill]}:MODES[q.mode].levels[q.li];
   const survived=!q.challenge||!q.challenge.lives||q.lives>0;
   const enough=q.challenge?total>=Math.min(10,q.N)
-    :(!level.locked||total>=(q.mode==='chordname'?Math.min(q.items.length,q.N):q.items.length));
+    :(!level.locked||total>=(q.mode==='chordname'||q.mode==='accomp'?Math.min(q.items.length,q.N):q.items.length));
   const pass=survived&&enough&&acc>=80;
 
   if(!drill&&survived&&enough){
@@ -40,9 +40,9 @@ function finish(customReason){
   const thirdKpi=q.challenge
     ?`<div class="kpi"><b>${q.bestStreak}</b><span>Chuỗi cao nhất</span></div>`
     :`<div class="kpi"><b>${avgRep}</b><span>Replay/câu</span></div>`;
-  $('#rKpis').innerHTML=`<div class="kpi"><b>${total-right}</b><span>Câu sai</span></div><div class="kpi"><b>${fmtTime(ms)}</b><span>Thời gian</span></div>${thirdKpi}`;
+  $('#rKpis').innerHTML=`<div class="kpi"><b>${total-right}</b><span>${q.accomp?.prog?'Hợp âm sai':'Câu sai'}</span></div><div class="kpi"><b>${fmtTime(ms)}</b><span>Thời gian</span></div>${thirdKpi}`;
 
-  const titleMap={notes:'Độ chính xác theo từng nốt',intervals:'Độ chính xác theo từng quãng',chords:'Độ chính xác theo hợp âm',chordname:'Độ chính xác theo hợp âm',scales:'Độ chính xác theo âm giai',challenge:'Độ chính xác từng nốt'};
+  const titleMap={notes:'Độ chính xác theo từng nốt',intervals:'Độ chính xác theo từng quãng',chords:'Độ chính xác theo hợp âm',chordname:'Độ chính xác theo hợp âm',accomp:'Độ chính xác theo bậc',scales:'Độ chính xác theo âm giai',challenge:'Độ chính xác từng nốt'};
   $('#rBreakdownTitle').textContent=titleMap[q.mode];
 
   const weak=[];
@@ -62,6 +62,9 @@ function finish(customReason){
     const asked=[...$('#rNotes').children].filter(row=>!row.querySelector('.c').textContent.endsWith('/0'));
     $('#rNotes').innerHTML=part('rootOk','Nốt gốc')+part('qualOk','Loại')+'<hr>'+asked.map(row=>row.outerHTML).join('');
   }
+
+  // Bài tổng hợp có bậc chưa được hỏi tới thì không liệt kê
+  if(q.mode==='accomp')[...$('#rNotes').children].forEach(row=>{if(row.querySelector('.c').textContent.endsWith('/0'))row.remove()});
 
   const mistakes={};
   q.log.filter(x=>!x.ok).forEach(x=>{const k=x.label+CONF_SEP+x.chosen;mistakes[k]=(mistakes[k]||0)+1});

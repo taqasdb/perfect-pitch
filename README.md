@@ -1,6 +1,6 @@
 # 🎵 Perfect Pitch Trainer
 
-**Phiên bản: v4.1.0rc0** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+**Phiên bản: v4.1.0rc1** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
 
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
@@ -13,12 +13,19 @@
 |---|---|---|
 | 1 | Sửa lỗi lộ nốt gốc, khung tab con, **Màu hợp âm** | ✅ Xong (v4.1.0rc0) |
 | 2 | **Tên hợp âm** (trả lời nốt gốc + loại) | ✅ Xong (v4.1.0rc0) |
-| 3 | **Đệm hát**: định giọng I–IV–V–I, đoán bậc, vòng hợp âm | ⬜ Chưa làm |
+| 3 | **Đệm hát**: 13 bài, định giọng, đoán bậc, vòng 4 hợp âm | ✅ Xong (v4.1.0rc1) |
 
 Cần làm trước khi phát hành v4.1.0:
 
 - [ ] Nghe thử âm thanh trên điện thoại thật (iOS, Android) với vài nhạc cụ.
 - [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
+- [ ] Nghe duyệt cách xếp bè và các vòng hợp âm ở bài 10–13.
+
+### Thay đổi trong v4.1.0rc1
+
+* Tab **Đệm hát** với 13 bài (xem bảng bên dưới), mở khoá dần, đạt 80%.
+* Nút **Nghe giọng** phát lại câu định giọng; cài đặt “chỉ định giọng ở câu đầu”.
+* Trả lời sai nghe so sánh đúng / đã chọn; bậc hay nhầm vào thẻ **Cặp hay nhầm**.
 
 ### Thay đổi trong v4.1.0rc0
 
@@ -39,6 +46,20 @@ Nghe một hợp âm trên nốt gốc ngẫu nhiên rồi chọn loại. 6 leve
 ### Tên hợp âm
 
 Chọn **nốt gốc** và **loại**, đúng cả hai mới tính điểm; kết quả tách độ chính xác của từng phần. 4 level: C–F–G–Am → hợp âm giọng C → trưởng/thứ trên 12 nốt → hợp âm 7. Thời gian trả lời gấp đôi cài đặt. Phím số không dùng ở tab này.
+
+### Đệm hát
+
+| Level | Bài | Nội dung |
+|---|---|---|
+| 1. Ba hợp âm chính | 1, 2, 3 | Giọng C: I–V · giọng C: I–IV–V · giọng G: I–IV–V |
+| 2. Thêm bậc vi | 4, 5 | Giọng C · giọng G |
+| 3. Thêm bậc ii, iii | 6, 7 | Giọng C: thêm ii · đủ I–vi |
+| 4. Giọng thứ | 8, 9 | Am: i–iv–V · thêm III, VI, VII |
+| 5. Vòng 4 hợp âm | 10, 11, 12, 13 | I–IV–V · pop có vi · giọng thứ · tổng hợp, đổi giọng |
+
+* Bài 1–9: nghe câu định giọng (I–IV–V–I hoặc i–iv–V–i) rồi một hợp âm, chọn bậc.
+* Bài 10–13: nghe cả vòng, điền 4 ô rồi bấm **Kiểm tra** (`Backspace`, `Enter` trên máy tính). Điểm tính theo từng ô, mỗi bài tối đa 10 vòng, thời gian trả lời gấp ba.
+* Đệm hát dùng âm khu cố định (bass ở nốt gốc) và luôn đánh chùm; phạm vi nốt, quãng tám, kiểu phát và Pitch Reset không áp dụng.
 
 ### Cặp hay nhầm
 
@@ -86,6 +107,7 @@ Mỗi lần nhầm, cặp đó được ghi lại (lưu trong trình duyệt, t�
     ├── quiz.js          # Luồng làm bài
     ├── result.js        # Kết quả
     ├── chords.js       # Tab hợp âm, trả lời hai bước, so sánh, cặp hay nhầm
+    ├── accomp.js       # Đệm hát: 13 bài, xếp bè, vòng hợp âm
     ├── settings.js      # Cài đặt
     ├── main.js         # Khởi tạo
     └── i18n.js         # Song ngữ Việt / Anh

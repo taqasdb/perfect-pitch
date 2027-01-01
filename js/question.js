@@ -128,6 +128,7 @@ function buildQuestionAudio(mode,item,useRandomOct,stage=null,dir=null,natural=f
     };
   }
 
+  if(mode==='accomp')return buildAccompQuestion(item,stage);
   if(mode==='chords'||mode==='chordname')return buildChordQuestion(item,useRandomOct,stage);
 
   const maxIv=Math.max(...item.intervals);

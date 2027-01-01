@@ -1,9 +1,9 @@
 /* Hợp âm: tab con, trả lời hai bước, nghe so sánh, cặp hay nhầm */
-const isChordMode=mode=>mode==='chords'||mode==='chordname';
+const isChordMode=mode=>mode==='chords'||mode==='chordname'||mode==='accomp';
 
 function chordTabsHTML(){
-  const tab=(id,text,soon)=>`<button type="button" role="tab" data-chordtab="${id}" aria-selected="${S.mode===id}" class="${S.mode===id?'act':''}" ${soon?'disabled':''}>${text}</button>`;
-  return `<div class="seg subtabs" role="tablist">${tab('chords','Màu hợp âm')}${tab('chordname','Tên hợp âm')}${tab('accomp','Đệm hát (sắp có)',true)}</div>`;
+  const tab=(id,text)=>`<button type="button" role="tab" data-chordtab="${id}" aria-selected="${S.mode===id}" class="${S.mode===id?'act':''}">${text}</button>`;
+  return `<div class="seg subtabs" role="tablist">${tab('chords','Màu hợp âm')}${tab('chordname','Tên hợp âm')}${tab('accomp','Đệm hát')}</div>`;
 }
 
 const pairKey=(type,a,b)=>`${type}:${[String(a),String(b)].sort().join('|')}`;
@@ -21,6 +21,8 @@ function recordConfusion(pick){
   }else if(q.mode==='chordname'){
     noteConfusion('r',q.item.pc,pick.pc);
     noteConfusion('q',q.item.quality,pick.quality);
+  }else if(q.mode==='accomp'){
+    noteConfusion('d',q.item.id,pick.id);
   }else return;
   saveState();
 }
@@ -38,7 +40,11 @@ const uniq=list=>[...new Set(list)];
 function drillStage(mode,key){
   const [type,pair]=key.split(':'),[a,b]=pair.split('|');
   let items,extra={};
-  if(mode==='chords'){
+  if(mode==='accomp'){
+    if(a[0]!==b[0])return null;
+    const k=a[0]==='m'?minorKey('A'):majorKey('C');
+    items=[a,b].map(id=>degItem(id,k));extra.keys=[k];
+  }else if(mode==='chords'){
     if(type==='p'){items=POSITIONS.filter(x=>x.id===a||x.id===b);extra.qualities=['Maj','Min']}
     else items=chPick([a,b]);
   }else if(type==='r'){
@@ -47,7 +53,8 @@ function drillStage(mode,key){
     items=chordGrid([0,5,7],[a,b]);
   }
   if(items.length<2||items.some(x=>!x))return null;
-  const names=type==='r'?[SHARP[a],SHARP[b]]
+  const names=type==='d'?items.map(x=>x.alt)
+    :type==='r'?[SHARP[a],SHARP[b]]
     :type==='p'?items.map(x=>x.label)
     :[a,b].map(id=>ALL_CHORDS.find(x=>x.id===id).label);
   return{id:null,key,title:`Luyện cặp: ${names.join(' · ')}`,chip:names.join(' / '),items,...extra};
@@ -123,7 +130,8 @@ function addCompare(fb,pick){
   fb.insertBefore(box,fb.querySelector('#nextBtn'));
 }
 $('#arpBtn').addEventListener('click',()=>{
-  if(!q||!q.chord)return;
+  if(!q||!(q.chord||q.accomp))return;
   if(!q.locked)q.replays++;
-  playChord(q.chord.midis,'arp');
+  if(q.accomp)playAccomp(q.accomp.chords,'arp');
+  else playChord(q.chord.midis,'arp');
 });
