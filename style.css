@@ -1682,3 +1682,21 @@ h1 {
 .extra{display:flex;gap:10px;justify-content:center;margin-top:16px}
 .back{margin-bottom:8px}
 .top-actions{display:flex;gap:8px;flex-shrink:0}
+
+/* ---------- Hợp âm: tab con, cặp hay nhầm, so sánh, trả lời hai bước ---------- */
+.subtabs,.weakpairs{grid-column:1/-1}
+.subtabs{margin-bottom:12px}
+.subtabs button:disabled{opacity:.45;cursor:not-allowed}
+.weakpairs{margin-bottom:12px}
+.compare{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#rNotes hr{border:0;border-top:1px solid var(--line)}
+.sub-grid{display:grid;gap:8px}
+#quiz.twostep .stage{gap:8px;padding:8px 0}
+#quiz.twostep .orb{width:112px;height:112px}
+#quiz.twostep .orb .gl2{font-size:36px}
+#quiz.twostep .fb{min-height:56px}
+#quiz.twostep .grid{gap:8px}
+#quiz.twostep .grid .gl{margin:0}
+#quiz.twostep .nb{min-height:52px;padding:6px 2px;font-size:18px;border-radius:14px}
+#quiz.twostep .nb.txt-sm{font-size:14px}
+#quiz.twostep .nb::before{content:none}

@@ -72,9 +72,10 @@ const LETTERS='CDEFGAB';
 const ACC={'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'};
 
 // Đặt tên chuỗi nốt: số nửa cung quyết định cao độ, số bậc (steps) quyết định chữ cái.
-function spellNotes(rootMidi,semis,steps,preferFlat){
+function spellNotes(rootMidi,semis,steps,preferFlat,strict){
   const pc=((rootMidi%12)+12)%12;
-  const roots=preferFlat?[FLAT[pc],SHARP[pc]]:[SHARP[pc],FLAT[pc]];
+  const both=preferFlat?[FLAT[pc],SHARP[pc]]:[SHARP[pc],FLAT[pc]];
+  const roots=strict?both.slice(0,1):both;
   let best=null;
   for(const name of roots){
     let cost=0;
@@ -90,14 +91,6 @@ function spellNotes(rootMidi,semis,steps,preferFlat){
   }
   return best.out;
 }
-
-/* =================== TẦNG GIỌNG (dùng cho HỢP ÂM) =================== */
-const KEY_TIERS=[
-  {id:'nat',   label:'Giọng C (0 dấu)',    pcs:[0,2,4,5,7,9,11],  preferFlat:false},
-  {id:'bb',    label:'Giọng F (1 giáng)',  pcs:[0,2,4,5,7,9,10],  preferFlat:true},
-  {id:'fsharp',label:'Giọng G (1 thăng)',  pcs:[0,2,4,6,7,9,11],  preferFlat:false},
-  {id:'eb_gs', label:'12 nốt',             pcs:[0,1,2,3,4,5,6,7,8,9,10,11],preferFlat:true}
-];
 
 /* =================== CHẾ ĐỘ 2: QUÃNG (INTERVALS) =================== */
 // steps = khoảng cách chữ cái; tam cung được viết là 4 tăng hoặc 5 giảm
@@ -183,39 +176,105 @@ const ALL_CHORDS=[
 ];
 const chPick=ids=>ids.map(id=>ALL_CHORDS.find(x=>x.id===id));
 
+/* Hợp âm · tab "Màu hợp âm": gốc luôn ngẫu nhiên, đủ 12 nốt */
+const chStage=(ids,title,chip,extra)=>({size:ids.length,title,chip,items:chPick(ids),...extra});
+const POSITIONS=[
+  {id:'pos0',label:'Thể gốc',alt:'Bass là bậc 1',inv:0,intervals:[0]},
+  {id:'pos1',label:'Đảo 1',alt:'Bass là bậc 3',inv:1,intervals:[0]},
+  {id:'pos2',label:'Đảo 2',alt:'Bass là bậc 5',inv:2,intervals:[0]}
+];
+const posStage=(key,qualities,title,chip)=>({
+  id:`chords:inversions:pos-${key}`,size:3,title,chip,qualities,items:POSITIONS
+});
 const CHORD_LEVELS=[
   {
-    name:'Hợp Âm Ba (Triads)',
-    scaleText:'Major · Minor · Dim · Aug',
+    name:'Trưởng & Thứ',scaleText:'Major · Minor',
+    stages:[chStage(['Maj','Min'],'Trưởng & Thứ: Major · Minor','Maj / Min')]
+  },
+  {
+    name:'Hợp âm treo & thêm nốt',scaleText:'Sus2 · Sus4 · add9',
     stages:[
-      {size:2,title:'Trưởng & Thứ: Major · Minor',chip:'Maj / Min',keyTier:'nat',items:chPick(['Maj','Min'])},
-      {size:4,full:true,title:'4 loại hợp âm ba cơ bản',chip:'Maj Min Dim Aug',keyTier:'bb',items:chPick(['Maj','Min','Dim','Aug'])}
+      chStage(['Maj','Sus2','Sus4'],'Major · Sus2 · Sus4','Maj Sus2 Sus4'),
+      chStage(['Maj','Min','Sus2','Sus4'],'Major · Minor · Sus2 · Sus4','4 hợp âm'),
+      chStage(['Maj','Min','Sus2','Sus4','Add9'],'Thêm add9','5 hợp âm')
     ]
   },
   {
-    name:'Hợp Âm Treo & Màu Sắc',
-    scaleText:'Major · Minor · Sus2 · Sus4 · add9',
+    name:'Giảm & Tăng',scaleText:'Dim · Aug',
     stages:[
-      {size:3,title:'Major · Sus2 · Sus4',chip:'Maj Sus2 Sus4',keyTier:'nat',items:chPick(['Maj','Sus2','Sus4'])},
-      {size:5,full:true,title:'Tổng hợp Triads & Sus/Add9',chip:'5 hợp âm',keyTier:'fsharp',items:chPick(['Maj','Min','Sus2','Sus4','Add9'])}
+      chStage(['Maj','Min','Dim'],'Major · Minor · Dim','Maj Min Dim'),
+      chStage(['Maj','Min','Aug'],'Major · Minor · Aug','Maj Min Aug'),
+      chStage(['Maj','Min','Dim','Aug'],'4 loại hợp âm ba cơ bản','Maj Min Dim Aug',{id:'chords:triads:Maj,Min,Dim,Aug'})
     ]
   },
   {
     name:'Hợp Âm Bảy (7th Chords)',
     scaleText:'Maj7 · 7 · m7 · m7♭5 · dim7',
     stages:[
-      {size:3,title:'Cơ bản: Maj7 · 7 · m7',chip:'Maj7 / 7 / m7',keyTier:'bb',items:chPick(['Maj7','Dom7','Min7'])},
-      {size:5,full:true,title:'Toàn bộ 5 hợp âm bảy',chip:'5 hợp âm 7',keyTier:'eb_gs',items:chPick(['Maj7','Dom7','Min7','m7b5','Dim7'])}
+      chStage(['Maj7','Dom7','Min7'],'Cơ bản: Maj7 · 7 · m7','Maj7 / 7 / m7'),
+      chStage(['Min7','m7b5','Dim7'],'Nhóm tối: m7 · m7♭5 · dim7','m7 m7♭5 dim7'),
+      chStage(['Maj7','Dom7','Min7','m7b5','Dim7'],'Toàn bộ 5 hợp âm bảy','5 hợp âm 7')
     ]
   },
   {
-    name:'Tổng Hợp 12 Hợp Âm',
-    scaleText:'Tất cả Triads, Sus & 7th Chords',
+    name:'Thể đảo',scaleText:'Thể gốc · Đảo 1 · Đảo 2',
     stages:[
-      {size:12,full:true,title:'Toàn bộ 12 loại hợp âm',chip:'12 hợp âm',keyTier:'eb_gs',items:ALL_CHORDS}
+      chStage(['Maj','Min'],'Trưởng hay thứ khi đảo thể','Maj / Min đảo',{randomInv:true}),
+      posStage('maj',['Maj'],'Vị trí bass: hợp âm trưởng','Bass · Maj'),
+      posStage('min',['Min'],'Vị trí bass: hợp âm thứ','Bass · Min'),
+      posStage('mix',['Maj','Min'],'Vị trí bass: trưởng và thứ','Bass · trộn')
     ]
+  },
+  {
+    name:'Tổng Hợp 12 Hợp Âm',scaleText:'Tất cả Triads, Sus & 7th Chords',
+    stages:[{size:12,full:true,title:'Toàn bộ 12 loại hợp âm',chip:'12 hợp âm',items:ALL_CHORDS}]
   }
 ];
+CHORD_LEVELS.forEach(l=>{l.locked=true});
+
+const QUALITY_NAMES={
+  Maj:{suffix:'',label:'Major',alt:'Trưởng'},Min:{suffix:'m',label:'Minor',alt:'Thứ'},
+  Dim:{suffix:'dim',label:'Dim',alt:'Giảm'},Dom7:{suffix:'7',label:'7',alt:'Át 7'},
+  Maj7:{suffix:'maj7',label:'Maj7',alt:'Trưởng 7'},Min7:{suffix:'m7',label:'m7',alt:'Thứ 7'}
+};
+const MINOR_FAMILY=['Min','Min7','m7b5','Dim','Dim7'];
+function rootName(pc,quality){
+  const minor=MINOR_FAMILY.includes(quality);
+  return (minor?[3,10]:[1,3,8,10]).includes(pc)?FLAT[pc]:SHARP[pc];
+}
+function namedChord(pc,quality){
+  return{id:`${pc}:${quality}`,pc,quality,label:rootName(pc,quality)+QUALITY_NAMES[quality].suffix,alt:'',
+    intervals:ALL_CHORDS.find(x=>x.id===quality).intervals};
+}
+const chordGrid=(pcs,qualities)=>qualities.flatMap(q=>pcs.map(pc=>namedChord(pc,q)));
+const chordList=text=>text.split(' ').map(s=>{
+  const m=/^([A-G])(m|dim)?$/.exec(s);
+  return namedChord(LET[m[1]],m[2]==='m'?'Min':m[2]==='dim'?'Dim':'Maj');
+});
+const ALL_PCS=[0,1,2,3,4,5,6,7,8,9,10,11],NATURAL_PCS=[0,2,4,5,7,9,11];
+const nameStage=(key,items,title,chip)=>({id:`chordname:${key}`,size:items.length,title,chip,items});
+const CHORDNAME_LEVELS=[
+  {name:'Ba hợp âm chính',scaleText:'C · F · G · Am',stages:[
+    nameStage('cfg',chordList('C F G'),'C · F · G','C F G'),
+    nameStage('cfg-am',chordList('C F G Am'),'C · F · G · Am','C F G Am')
+  ]},
+  {name:'Hợp âm giọng C',scaleText:'C · Dm · Em · F · G · Am · Bdim',stages:[
+    nameStage('key-c-6',chordList('C Dm Em F G Am'),'6 hợp âm giọng C','6 hợp âm'),
+    nameStage('key-c-7',chordList('C Dm Em F G Am Bdim'),'Đủ 7 bậc giọng C','7 bậc')
+  ]},
+  {name:'12 nốt gốc',scaleText:'Trưởng và thứ trên mọi nốt',stages:[
+    nameStage('maj-natural',chordGrid(NATURAL_PCS,['Maj']),'7 hợp âm trưởng tự nhiên','Maj tự nhiên'),
+    nameStage('maj-12',chordGrid(ALL_PCS,['Maj']),'12 hợp âm trưởng','12 Maj'),
+    nameStage('min-12',chordGrid(ALL_PCS,['Min']),'12 hợp âm thứ','12 Min'),
+    nameStage('majmin-12',chordGrid(ALL_PCS,['Maj','Min']),'Trưởng và thứ trên 12 nốt','24 hợp âm')
+  ]},
+  {name:'Hợp âm bảy',scaleText:'7 · maj7 · m7',stages:[
+    nameStage('dom-natural',chordGrid(NATURAL_PCS,['Maj','Dom7']),'Trưởng và át 7, gốc tự nhiên','X / X7'),
+    nameStage('sevenths-natural',chordGrid(NATURAL_PCS,['Maj7','Dom7','Min7']),'Ba loại hợp âm 7, gốc tự nhiên','7 gốc'),
+    nameStage('sevenths-12',chordGrid(ALL_PCS,['Maj7','Dom7','Min7']),'Ba loại hợp âm 7, 12 nốt gốc','12 gốc')
+  ]}
+];
+CHORDNAME_LEVELS.forEach(l=>{l.locked=true});
 
 /* =================== CHẾ ĐỘ 4: ÂM GIAI (SCALES) =================== */
 const ALL_SCALES=[
@@ -309,9 +368,15 @@ const MODES={
   },
   chords:{
     name:'Hợp âm',
-    tip:'Nghe màu sắc hòa âm theo tầng khóa biểu để phân biệt cấu trúc hợp âm bất kể nốt gốc.',
+    tip:'Nghe màu của hợp âm, nốt gốc đổi ngẫu nhiên. Đạt 80% để mở chặng sau. Bí thì bấm “Nghe rải”.',
     hint:'Nghe và chọn loại hợp âm',
     levels:CHORD_LEVELS
+  },
+  chordname:{
+    name:'Tên hợp âm',
+    tip:'Nghe rồi chọn nốt gốc và loại hợp âm, đúng cả hai mới tính điểm. Bật Pitch Reset để tránh đoán tương đối. Thời gian trả lời được gấp đôi.',
+    hint:'Chọn nốt gốc và loại hợp âm',
+    levels:CHORDNAME_LEVELS
   },
   scales:{
     name:'Âm giai',
@@ -345,11 +410,12 @@ const INSTR={
 // Không đổi các ID đã phát hành; level mới phải có ID mới
 const LEVEL_IDS={
   notes:['c-major','a-minor','g-major','e-minor','d-major','b-minor','f-major','d-minor','g-minor','chromatic'],
-  chords:['triads','sus','sevenths','all'],
+  chords:['triads','sus','dimaug','sevenths','inversions','all'],
+  chordname:['basic','key-c','roots12','sevenths'],
   scales:['major-minor','modes','pentatonic'],
   challenge:['survival','sprint','master']
 };
 Object.entries(LEVEL_IDS).forEach(([mode,ids])=>MODES[mode].levels.forEach((l,li)=>{
   l.id=ids[li];
-  l.stages.forEach(st=>{st.id=`${mode}:${l.id}:${st.items.map(x=>x.id).join(',')}`});
+  l.stages.forEach(st=>{st.id=st.id||`${mode}:${l.id}:${st.items.map(x=>x.id).join(',')}`});
 }));
