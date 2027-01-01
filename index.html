@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Perfect Pitch Trainer v4.1.0rc1</title>
+<title>Perfect Pitch Trainer v4.1.0rc2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -56,7 +56,7 @@
   <div class="top">
     <div>
       <button type="button" class="ghost back" id="backStart">← Trang chính</button>
-      <h1>Perfect Pitch <span class="badge">v4.1.0rc1</span></h1>
+      <h1>Perfect Pitch <span class="badge">v4.1.0rc2</span></h1>
       <p class="sub">Luyện tai nghe nhạc &amp; cảm âm nâng cao</p>
     </div>
     <button type="button" class="ghost" id="openSettings">Cài đặt</button>
@@ -74,6 +74,16 @@
   <div class="card quick" id="quick"></div>
   <div class="tip" id="modeTip">Chọn nhạc cụ và nốt tham chiếu, rồi chọn level và chặng: bắt đầu từ 3 nốt, tăng dần đến cả âm giai. Đạt từ 80% là hoàn thành chặng.</div>
   <div id="levels"></div>
+</section>
+
+<!-- ĐỆM HÁT -->
+<section id="song" class="screen" hidden>
+  <div class="qhead">
+    <div class="qtitle"><b id="songTitle"></b><small id="songInfo"></small></div>
+    <button type="button" class="ghost" id="songBack">← Danh sách</button>
+  </div>
+  <div id="songBody"></div>
+  <div id="songPad"></div>
 </section>
 
 <!-- QUIZ -->
@@ -94,10 +104,7 @@
     <button type="button" class="orb" id="orb" aria-label="Nghe lại">
       <span class="gl2" id="orbIcon">♪</span><span class="lb">Nghe lại</span>
     </button>
-    <div class="tools">
-      <button type="button" class="ghost" id="cadBtn" hidden>Nghe giọng</button>
-      <button type="button" class="ghost" id="arpBtn" hidden>Nghe rải</button>
-    </div>
+    <button type="button" class="ghost" id="arpBtn" hidden>Nghe rải</button>
     <p class="hint" id="hint">Nghe và chọn đáp án đúng</p>
     <div class="fb" id="fb" aria-live="polite"></div>
   </div>
@@ -197,10 +204,6 @@
       <button type="button" class="sw" role="switch" data-tog="unlockAll" aria-checked="false" aria-label="Mở khoá tất cả level"></button>
     </div>
     <div class="togrow">
-      <span>Đệm hát: chỉ định giọng ở câu đầu<small>Tắt thì câu nào cũng nghe định giọng</small></span>
-      <button type="button" class="sw" role="switch" data-tog="cadenceOnce" aria-checked="false" aria-label="Chỉ định giọng ở câu đầu"></button>
-    </div>
-    <div class="togrow">
       <span>Xóa trí nhớ âm thanh (Pitch Reset)<small>Phát tạp âm nhẹ trước câu mới để chống đoán tương đối</small></span>
       <button type="button" class="sw" role="switch" data-tog="pitchReset" aria-checked="false" aria-label="Xóa trí nhớ âm thanh"></button>
     </div>
@@ -229,6 +232,7 @@
 <script src="js/quiz.js"></script>
 <script src="js/result.js"></script>
 <script src="js/chords.js"></script>
+<script src="js/songs.js"></script>
 <script src="js/accomp.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/main.js"></script>

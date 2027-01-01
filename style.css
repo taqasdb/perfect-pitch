@@ -1702,9 +1702,24 @@ h1 {
 #quiz.twostep .nb::before{content:none}
 
 /* ---------- Đệm hát ---------- */
-.tools{display:flex;gap:8px;justify-content:center}
-.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.slot{min-height:52px;border:1.5px dashed var(--line);border-radius:14px;background:var(--card);color:var(--muted);font-weight:800;font-size:18px}
-.slot.filled{border-style:solid;border-color:var(--accent);color:var(--ink)}
-.slot.ok{border-style:solid;border-color:var(--good);background:var(--goodbg);color:var(--good)}
-.slot.no{border-style:solid;border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.chips.songs{display:grid;grid-template-columns:1fr}
+#song{gap:12px}
+#song .card{margin:12px 0 0}
+#songStart{width:100%}
+.songnow{text-align:center;font-weight:800;margin:4px 0 10px;min-height:24px}
+.songnow b{font-size:26px}
+.songnow small{font-weight:600;color:var(--muted)}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.barcell{display:flex;flex-direction:column;align-items:center;min-height:56px;padding:3px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);scroll-margin-bottom:200px}
+.barcell i{font-style:normal;font-size:10px;color:var(--muted)}
+.barcell b{font-size:17px;line-height:1.2}
+.barcell small{font-size:10px;color:var(--muted)}
+.barcell.now{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.barcell.ok{border-color:var(--good);background:var(--goodbg)}
+.barcell.alt{border-color:#d99a00;background:rgba(240,180,0,.2)}
+.barcell.no{border-color:var(--bad);background:var(--badbg)}
+#songPad{position:sticky;bottom:0;margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0 4px;background:var(--bg1)}
+#songPad:empty{display:none}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad .nb{min-height:56px;touch-action:manipulation;user-select:none;transition:none}
+#songStop{padding:8px}

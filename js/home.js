@@ -30,7 +30,7 @@ function stagesHTML(li){
       const grpLabel=st.group?st.group:S.mode==='notes'
         ?(st.full?(l.chromatic?'Toàn bộ 12 nốt':'Cả âm giai'):st.size+' nốt')
         :(st.full?'Thử thách tổng hợp':`${st.size} lựa chọn`);
-      html+=`<div class="grp"><div class="gl">${grpLabel}</div><div class="chips ${st.group?'iv':''}">`;
+      html+=`<div class="grp"><div class="gl">${grpLabel}</div><div class="chips ${S.mode==='accomp'?'songs':st.group?'iv':''}">`;
       lastGroup=group;
     }
     const best=progress[st.id];
@@ -44,7 +44,7 @@ function stagesHTML(li){
 function renderHome(){
   renderModes();
   const levels=MODES[S.mode].levels;
-  const head=isChordMode(S.mode)?chordTabsHTML()+weakPairsHTML(S.mode):'';
+  const head=isChordMode(S.mode)?chordTabsHTML()+(S.mode==='accomp'?'':weakPairsHTML(S.mode)):'';
   $('#levels').innerHTML=head+levels.map((l,li)=>{
     const done=l.stages.filter(s=>progress[s.id]>=80).length;
     const open=openLevel===li;
@@ -103,6 +103,7 @@ $('#backStart').addEventListener('click',()=>{
 });
 // Nút Back của điện thoại: đang làm bài thì tạm dừng, ở ngoài thì về trang chính
 window.addEventListener('popstate',()=>{
+  if(!$('#song').hidden){enterLibrary();leaveSong();return}
   if(!$('#quiz').hidden){
     enterLibrary();
     if($('#pause').hidden)$('#pauseBtn').click();

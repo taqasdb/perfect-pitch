@@ -1,5 +1,7 @@
 /* Luồng làm bài: câu hỏi, trả lời, tạm dừng */
 function startQuiz(li,si,weak,drill){
+  // Đệm hát có màn hình riêng
+  if(S.mode==='accomp')return openSong(li,si);
   ensureCtx();
   clearInterval(challengeTimer);
   stopQuestionTimer();
@@ -8,17 +10,14 @@ function startQuiz(li,si,weak,drill){
   const l=drill?{name:'Cặp hay nhầm',stages:[drill]}:MODES[mode].levels[li],st=drill||l.stages[si];
   const ch=st.challenge||null;
   if(!drill){S.last={mode,li,si};saveState()}
-  // Mỗi vòng có 4 hợp âm nên một bài tối đa 10 vòng
-  const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:st.progressions?Math.min(10,S.N):S.N;
-  const pool=st.progressions||st.items;
-  const weakPool=weak&&st.progressions?pool.filter(p=>p.degs.some(d=>weak.includes(d))).map(p=>p.id):weak;
+  const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:S.N;
 
   q={
     mode,li,si,items:st.items,
     stage:st,drill:drill||null,asked:{},missed:new Set(),
     dir:st.dir||null,
     natural:Boolean(st.natural),
-    deck:buildDeck(pool,totalQ,weakPool),
+    deck:buildDeck(st.items,totalQ,weak),
     N:totalQ,idx:0,log:[],
     locked:false,replays:0,
     t0:performance.now(),pausedAt:0,pausedTotal:0,
@@ -39,8 +38,7 @@ function startQuiz(li,si,weak,drill){
   const n=st.items.length;
   const cols=mode==='notes'||mode==='challenge'?(n<=3?n:n===4?2:n<=6?3:4):(n<=3?n:n<=6?2:3);
   $('#grid').style.gridTemplateColumns=`repeat(${cols},1fr)`;
-  $('#quiz').classList.toggle('twostep',mode==='chordname'||mode==='accomp');
-  $('#cadBtn').hidden=mode!=='accomp';
+  $('#quiz').classList.toggle('twostep',mode==='chordname');
   $('#arpBtn').hidden=!isChordMode(mode);
 
   $('#hud').hidden=!ch;
@@ -92,11 +90,6 @@ function nextQuestion(){
   const useRandomOct=(q.challenge&&q.challenge.randomOct)||q.dir==='mix'||S.octave==='random';
   const built=buildQuestionAudio(q.mode,q.item,useRandomOct,q.stage,q.dir,q.natural);
   q.chord=built.chord||null;
-  q.accomp=built.accomp||null;
-  q.intro=built.intro||null;
-  // Giọng đổi thì luôn phải định giọng lại
-  q.useIntro=Boolean(q.accomp)&&(!S.cadenceOnce||q.lastKey!==q.accomp.key.id);
-  q.lastKey=q.accomp?q.accomp.key.id:null;
   q.rootMidi=built.rootMidi;
   q.events=built.events;
   q.info=built.info;
@@ -109,7 +102,6 @@ function nextQuestion(){
     `<button type="button" class="nb ${isTextBtn?'txt-sm':''}" data-i="${i}">${escapeHtml(it.label)}${it.alt?`<small>${escapeHtml(it.alt)}</small>`:''}</button>`
   ).join('');
   if(q.mode==='chordname')renderNameGrid();
-  if(q.mode==='accomp')renderAccompGrid();
 
   $('#fb').className='fb';$('#fb').innerHTML='';
   $('#hint').hidden=false;
@@ -120,12 +112,12 @@ function nextQuestion(){
   q.instr=S.randomInstr?keys[Math.floor(Math.random()*keys.length)]:null;
 
   clearTimeout(q.timer);
-  const needReset=q.mode!=='accomp'&&(q.idx>0)&&((q.challenge&&q.challenge.forceReset)||S.pitchReset);
+  const needReset=(q.idx>0)&&((q.challenge&&q.challenge.forceReset)||S.pitchReset);
   if(needReset){
     const resetMs=playPitchReset();
-    q.timer=setTimeout(()=>playCurrent(false,true),resetMs+180);
+    q.timer=setTimeout(()=>playCurrent(false),resetMs+180);
   }else{
-    q.timer=setTimeout(()=>playCurrent(false,true),320);
+    q.timer=setTimeout(()=>playCurrent(false),320);
   }
 }
 
@@ -133,7 +125,6 @@ $('#orb').addEventListener('click',()=>{if(q)playCurrent(true)});
 $('#grid').addEventListener('click',e=>{
   const b=e.target.closest('.nb');
   if(!q||q.locked)return;
-  if(q.accomp?.prog)return clickAccompGrid(e.target);
   if(!b)return;
   if(q.mode==='chordname')pickNamePart(b);else answer(+b.dataset.i);
 });
@@ -142,7 +133,6 @@ function octName(m){return Math.floor(m/12)-1}
 
 function handleTimeout(){
   if(!q||q.locked)return;
-  if(q.accomp?.prog)return submitProgression(true);
   q.locked=true;
   clearTimeout(q.timer);
   syncDrainVisual(0,false);
@@ -241,7 +231,6 @@ function submitAnswer(pick){
     fb.innerHTML=`<div class="m">Đáp án đúng: ${escapeHtml(itemFullName(q.item))}</div><div class="s">Nghe lại để ghi nhớ · ${escapeHtml(q.info)}</div><button type="button" class="primary" id="nextBtn">Câu tiếp</button>`;
     $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
     if(q.chord)addCompare(fb,pick);
-    if(q.accomp)compareDegree(fb,pick);
     playCurrent(false);
   }
 }
@@ -259,7 +248,7 @@ function resumeQuiz(){
   }
   if(!q.qElapsedMs)q.armAt=Infinity;
   startQuestionTimer(false);
-  playCurrent(false,true);
+  playCurrent(false);
 }
 
 $('#pauseBtn').addEventListener('click',()=>{
