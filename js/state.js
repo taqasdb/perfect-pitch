@@ -24,7 +24,8 @@ const S={
   octave:'fixed',
   minMidi:48,
   maxMidi:84,
-  playStyle:'both',
+  chordPlay:'harm',
+  chordTab:'chords',
   pitchReset:false,
   shuffle:false,
   randomInstr:false,
@@ -33,6 +34,7 @@ const S={
   last:null
 };
 const progress={};
+const conf={};
 let openLevel=0;
 let q=null;
 let challengeTimer=null;
@@ -73,12 +75,13 @@ function loadState(){
     const saved=JSON.parse(raw);
     if(saved.S)Object.assign(S,saved.S);
     if(saved.progress)Object.assign(progress,saved.progress);
+    if(saved.conf)Object.assign(conf,saved.conf);
   }catch(e){}
   normalizeState();
 }
 function saveState(){
   normalizeState();
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({S,progress}))}catch(e){}
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({S,progress,conf}))}catch(e){}
 }
 loadState();
 
@@ -86,11 +89,19 @@ loadState();
 // Tiến độ quãng cũ được giữ nguyên trong bộ nhớ vì bộ level đã đổi.
 function migrateProgress(){
   let changed=false;
+  const legacyChordStages={
+    '0-0':'chords:triads:Maj,Min','0-1':'chords:triads:Maj,Min,Dim,Aug',
+    '1-0':'chords:sus:Maj,Sus2,Sus4','1-1':'chords:sus:Maj,Min,Sus2,Sus4,Add9',
+    '2-0':'chords:sevenths:Maj7,Dom7,Min7','2-1':'chords:sevenths:Maj7,Dom7,Min7,m7b5,Dim7',
+    '3-0':'chords:all:Maj,Min,Dim,Aug,Sus2,Sus4,Maj7,Dom7,Min7,m7b5,Dim7,Add9'
+  };
   Object.keys(progress).forEach(key=>{
     const m=/^(notes|chords|scales|challenge)-(\d+)-(\d+)$/.exec(key);
     if(!m)return;
-    const st=MODES[m[1]].levels[+m[2]]?.stages[+m[3]];
-    if(!st)return;
+    const st=m[1]==='chords'
+      ?{id:legacyChordStages[`${m[2]}-${m[3]}`]}
+      :MODES[m[1]].levels[+m[2]]?.stages[+m[3]];
+    if(!st?.id)return;
     progress[st.id]=Math.max(progress[st.id]||0,progress[key]);
     delete progress[key];
     changed=true;

@@ -1,19 +1,18 @@
 /* Luồng làm bài: câu hỏi, trả lời, tạm dừng */
-function startQuiz(li,si,weak){
+function startQuiz(li,si,weak,drill){
   ensureCtx();
   clearInterval(challengeTimer);
   stopQuestionTimer();
   syncDrainVisual(0,false);
   const mode=S.mode;
-  const l=MODES[mode].levels[li],st=l.stages[si];
+  const l=drill?{name:'Cặp hay nhầm',stages:[drill]}:MODES[mode].levels[li],st=drill||l.stages[si];
   const ch=st.challenge||null;
-  S.last={mode,li,si};
-  saveState();
+  if(!drill){S.last={mode,li,si};saveState()}
   const totalQ=(ch&&ch.timeLimit&&!ch.lives)?60:S.N;
 
   q={
     mode,li,si,items:st.items,
-    keyTier:st.keyTier||null,
+    stage:st,drill:drill||null,asked:{},missed:new Set(),
     dir:st.dir||null,
     natural:Boolean(st.natural),
     deck:buildDeck(st.items,totalQ,weak),
@@ -32,11 +31,13 @@ function startQuiz(li,si,weak){
 
   $('#qLevel').textContent=`${MODES[mode].name} · ${l.name}`;
   $('#qStage').textContent=st.title;
-  $('#orbIcon').textContent=mode==='chords'?'♫':mode==='scales'?'🎼':mode==='challenge'?'🔥':'♪';
+  $('#orbIcon').textContent=isChordMode(mode)?'♫':mode==='scales'?'🎼':mode==='challenge'?'🔥':'♪';
 
   const n=st.items.length;
   const cols=mode==='notes'||mode==='challenge'?(n<=3?n:n===4?2:n<=6?3:4):(n<=3?n:n<=6?2:3);
   $('#grid').style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  $('#quiz').classList.toggle('twostep',mode==='chordname');
+  $('#arpBtn').hidden=!isChordMode(mode);
 
   $('#hud').hidden=!ch;
   if(ch){
@@ -85,18 +86,20 @@ function nextQuestion(){
   if(q.idx>=q.N)return finish();
   q.item=q.deck[q.idx];
   const useRandomOct=(q.challenge&&q.challenge.randomOct)||q.dir==='mix'||S.octave==='random';
-  const built=buildQuestionAudio(q.mode,q.item,useRandomOct,q.keyTier,q.dir,q.natural);
+  const built=buildQuestionAudio(q.mode,q.item,useRandomOct,q.stage,q.dir,q.natural);
+  q.chord=built.chord||null;
   q.rootMidi=built.rootMidi;
   q.events=built.events;
   q.info=built.info;
   q.replays=0;q.locked=false;q.t1=performance.now();
 
   const shouldShuffle=S.shuffle;
-  q.options=shouldShuffle?shuffle(q.items.slice()):q.items.slice();
+  q.options=shouldShuffle&&q.mode!=='chordname'?shuffle(q.items.slice()):q.items.slice();
   const isTextBtn=q.mode!=='notes'&&q.mode!=='challenge';
   $('#grid').innerHTML=q.options.map((it,i)=>
     `<button type="button" class="nb ${isTextBtn?'txt-sm':''}" data-i="${i}">${escapeHtml(it.label)}${it.alt?`<small>${escapeHtml(it.alt)}</small>`:''}</button>`
   ).join('');
+  if(q.mode==='chordname')renderNameGrid();
 
   $('#fb').className='fb';$('#fb').innerHTML='';
   $('#hint').hidden=false;
@@ -119,7 +122,8 @@ function nextQuestion(){
 $('#orb').addEventListener('click',()=>{if(q)playCurrent(true)});
 $('#grid').addEventListener('click',e=>{
   const b=e.target.closest('.nb');
-  if(b)answer(+b.dataset.i);
+  if(!b||!q||q.locked)return;
+  if(q.mode==='chordname')pickNamePart(b);else answer(+b.dataset.i);
 });
 
 function octName(m){return Math.floor(m/12)-1}
@@ -132,10 +136,13 @@ function handleTimeout(){
   stopCur();orbOff();
 
   q.log.push({id:q.item.id,label:q.item.label,chosen:'Hết giờ',ok:false,replays:q.replays});
-  const btns=[...$('#grid').children];
-  const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
-  if(correctIdx>=0)btns[correctIdx].classList.add('ok');
-  btns.forEach((b,k)=>{if(k!==correctIdx)b.classList.add('dim')});
+  if(q.mode==='chordname')markNameGrid(null);
+  else{
+    const btns=[...$('#grid').children];
+    const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
+    if(correctIdx>=0)btns[correctIdx].classList.add('ok');
+    btns.forEach((b,k)=>{if(k!==correctIdx)b.classList.add('dim')});
+  }
   $('#hint').hidden=true;
   const fb=$('#fb');
   updateProgress();
@@ -158,26 +165,38 @@ function handleTimeout(){
 }
 
 function answer(i){
+  if(q&&q.options[i])submitAnswer(q.options[i]);
+}
+
+function submitAnswer(pick){
   if(!q||q.locked)return;
   q.locked=true;
   stopQuestionTimer();
   syncDrainVisual(0,false);
-  const pick=q.options[i],ok=pick.id===q.item.id;
-  q.log.push({id:q.item.id,label:q.item.label,chosen:pick.label,ok,replays:q.replays});
-  const btns=[...$('#grid').children];
+  const ok=pick.id===q.item.id,named=q.mode==='chordname';
+  q.log.push({id:q.item.id,label:q.item.label,chosen:pick.label,ok,replays:q.replays,
+    rootOk:named?pick.pc===q.item.pc:null,qualOk:named?pick.quality===q.item.quality:null});
+  recordConfusion(pick);
+  const btns=named?[]:[...$('#grid').children];
+  const i=named?-1:q.options.findIndex(it=>it.id===pick.id);
 
   if(q.hard){
-    btns[i].classList.add('picked');
-    btns.forEach((b,k)=>{if(k!==i)b.classList.add('dim')});
+    if(!named){
+      btns[i].classList.add('picked');
+      btns.forEach((b,k)=>{if(k!==i)b.classList.add('dim')});
+    }
     updateProgress();
     q.timer=setTimeout(()=>{q.idx++;nextQuestion()},420);
     return;
   }
 
-  const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
-  btns[correctIdx].classList.add('ok');
-  if(!ok)btns[i].classList.add('no');
-  btns.forEach((b,k)=>{if(k!==i&&k!==correctIdx)b.classList.add('dim')});
+  if(named)markNameGrid(pick);
+  else{
+    const correctIdx=q.options.findIndex(it=>it.id===q.item.id);
+    btns[correctIdx].classList.add('ok');
+    if(!ok)btns[i].classList.add('no');
+    btns.forEach((b,k)=>{if(k!==i&&k!==correctIdx)b.classList.add('dim')});
+  }
   $('#hint').hidden=true;
   const fb=$('#fb');
   updateProgress();
@@ -208,6 +227,7 @@ function answer(i){
     fb.className='fb no';
     fb.innerHTML=`<div class="m">Đáp án đúng: ${escapeHtml(itemFullName(q.item))}</div><div class="s">Nghe lại để ghi nhớ · ${escapeHtml(q.info)}</div><button type="button" class="primary" id="nextBtn">Câu tiếp</button>`;
     $('#nextBtn').addEventListener('click',()=>{clearTimeout(q.timer);q.idx++;nextQuestion()});
+    if(q.chord)addCompare(fb,pick);
     playCurrent(false);
   }
 }

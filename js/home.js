@@ -2,7 +2,7 @@
 /* ---------- Home & Mode Switcher ---------- */
 function renderModes(){
   document.querySelectorAll('#modeTabs .mbtn').forEach(b=>{
-    const active=b.dataset.mode===S.mode;
+    const active=b.dataset.mode===(isChordMode(S.mode)?'chords':S.mode);
     b.classList.toggle('act',active);
     b.setAttribute('aria-selected',String(active));
   });
@@ -12,7 +12,7 @@ function renderModes(){
 $('#modeTabs').addEventListener('click',e=>{
   const b=e.target.closest('[data-mode]');
   if(!b)return;
-  S.mode=b.dataset.mode;
+  S.mode=b.dataset.mode==='chords'?S.chordTab:b.dataset.mode;
   openLevel=0;
   saveState();
   renderModes();
@@ -44,7 +44,8 @@ function stagesHTML(li){
 function renderHome(){
   renderModes();
   const levels=MODES[S.mode].levels;
-  $('#levels').innerHTML=levels.map((l,li)=>{
+  const head=isChordMode(S.mode)?chordTabsHTML()+weakPairsHTML(S.mode):'';
+  $('#levels').innerHTML=head+levels.map((l,li)=>{
     const done=l.stages.filter(s=>progress[s.id]>=80).length;
     const open=openLevel===li;
     return `<article class="lv">
@@ -57,6 +58,10 @@ function renderHome(){
 }
 
 $('#levels').addEventListener('click',e=>{
+  const t=e.target.closest('[data-chordtab]');
+  if(t){S.mode=S.chordTab=t.dataset.chordtab;openLevel=0;saveState();renderModes();renderHome();return}
+  const d=e.target.closest('[data-drill]');
+  if(d){const drill=drillStage(S.mode,d.dataset.drill);if(drill)startQuiz(-1,0,null,drill);return}
   const o=e.target.closest('[data-open]');
   if(o){const i=+o.dataset.open;openLevel=openLevel===i?-1:i;renderHome();return}
   const c=e.target.closest('.chip');
@@ -66,7 +71,8 @@ $('#levels').addEventListener('click',e=>{
 /* ---------- Trang chính: 3 lựa chọn ---------- */
 function renderStart(){
   document.querySelectorAll('[data-prog]').forEach(el=>{
-    const all=MODES[el.dataset.prog].levels.flatMap(l=>l.stages);
+    const modes=el.dataset.prog==='chords'?['chords','chordname']:[el.dataset.prog];
+    const all=modes.flatMap(m=>MODES[m].levels).flatMap(l=>l.stages);
     el.textContent=`${all.filter(s=>progress[s.id]>=80).length}/${all.length}`;
   });
   const last=S.last,level=last&&MODES[last.mode]?.levels[last.li];
@@ -76,7 +82,7 @@ function renderStart(){
   if(st)btn.innerHTML=`<span class="pick-ico" aria-hidden="true">▶</span><span class="pick-txt"><b>Tiếp tục</b><small>${escapeHtml(`${MODES[last.mode].name} · ${level.name} · ${st.title}`)}</small></span>`;
 }
 function openMode(mode){
-  S.mode=mode;openLevel=0;saveState();renderHome();show('home');
+  S.mode=mode==='chords'?S.chordTab:mode;openLevel=0;saveState();renderHome();show('home');
 }
 function enterLibrary(){
   if(!history.state)history.pushState({lib:true},'');

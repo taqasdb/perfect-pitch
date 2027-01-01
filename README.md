@@ -1,10 +1,51 @@
 # 🎵 Perfect Pitch Trainer
 
+**Phiên bản: v4.1.0rc0** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
 ---
 
 ## Page: https://taqasdb.github.io/perfect-pitch/
+## 🗺️ Tiến độ phát triển phần Hợp âm
+
+| Đợt | Nội dung | Trạng thái |
+|---|---|---|
+| 1 | Sửa lỗi lộ nốt gốc, khung tab con, **Màu hợp âm** | ✅ Xong (v4.1.0rc0) |
+| 2 | **Tên hợp âm** (trả lời nốt gốc + loại) | ✅ Xong (v4.1.0rc0) |
+| 3 | **Đệm hát**: định giọng I–IV–V–I, đoán bậc, vòng hợp âm | ⬜ Chưa làm |
+
+Cần làm trước khi phát hành v4.1.0:
+
+- [ ] Nghe thử âm thanh trên điện thoại thật (iOS, Android) với vài nhạc cụ.
+- [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
+
+### Thay đổi trong v4.1.0rc0
+
+* **Sửa lỗi:** nốt gốc của một số hợp âm bị cố định (Dim luôn là E, át 7 ở chặng cơ bản luôn là C), có thể đoán bằng cao độ. Nay mọi loại hợp âm dùng đủ 12 nốt.
+* Hợp âm mặc định **vang cùng lúc**; nút **Nghe rải** để gợi ý. Người dùng cũ cũng được chuyển sang mặc định mới (đổi lại trong Cài đặt).
+* Các chặng hợp âm **mở khoá dần** (đạt 80%). Tiến độ cũ được giữ nguyên.
+* Trả lời sai: nghe **so sánh** đáp án đúng và đáp án đã chọn.
+* Thêm thể đảo, tab Tên hợp âm, thẻ **Cặp hay nhầm**.
+
+---
+
+## 🎹 Luyện hợp âm
+
+### Màu hợp âm
+
+Nghe một hợp âm trên nốt gốc ngẫu nhiên rồi chọn loại. 6 level: Trưởng & Thứ → Sus2, Sus4, add9 → Dim, Aug → hợp âm 7 → Thể đảo (loại hợp âm khi đảo, vị trí bass) → tổng hợp 12 loại.
+
+### Tên hợp âm
+
+Chọn **nốt gốc** và **loại**, đúng cả hai mới tính điểm; kết quả tách độ chính xác của từng phần. 4 level: C–F–G–Am → hợp âm giọng C → trưởng/thứ trên 12 nốt → hợp âm 7. Thời gian trả lời gấp đôi cài đặt. Phím số không dùng ở tab này.
+
+### Cặp hay nhầm
+
+Mỗi lần nhầm, cặp đó được ghi lại (lưu trong trình duyệt, tối đa 3 mức) và hiện thành nút luyện riêng. Làm xong một bài có hỏi cả hai mà không nhầm thì giảm 1 mức. Lượt luyện cặp không tính vào tiến độ chặng.
+
+---
+
 ## ✨ Tính năng nổi bật
 
 * **Tổng hợp âm thanh đa nhạc cụ bằng Web Audio API:**
@@ -19,7 +60,7 @@
   * Chia nhỏ từng chặng từ **3 nốt** tăng dần đến **cả âm giai** (hoặc toàn bộ 12 nốt), đạt từ **80%** trở lên để hoàn thành chặng.
 * **Nhận diện quãng:** 8 level cộng dồn (P1/P8 → đủ 13 quãng). Quãng 3, 6, 2, 7 có 8 chặng: 4 chặng luyện riêng rồi 4 chặng gộp; level khác có 4 chặng. Đi từ nốt tự nhiên đến 12 nốt. Phím tắt trên PC: `1`–`0`, `Space`, `Enter`, `Esc`. Đạt 80% để mở chặng sau (có tuỳ chọn mở khoá tất cả trong Cài đặt). Tên nốt được viết đúng theo bậc quãng.
 * **Tùy chỉnh bài luyện & phân tích kết quả:**
-  * Chọn số câu (`10`, `15`, `20`, `25`), thời lượng mỗi nốt (*Ngắn*, *Vừa*, *Dài*), quãng tám (*Cố định (4)* hoặc *Ngẫu nhiên (3–5)*).
+  * Chọn số câu (`10`, `15`, `20`, `25`), độ ngân (1–20 giây), quãng tám (*Cố định (4)* hoặc *Ngẫu nhiên trong phạm vi*).
   * Hỗ trợ **xáo trộn vị trí nút đáp án** và **Chế độ khó** (ẩn phản hồi tức thì).
   * Thống kê chi tiết điểm số, số câu sai, thời gian làm bài, trung bình số lần nghe lại (`Replay/câu`), độ chính xác từng nốt, các cặp nốt hay nhầm lẫn và nút **Luyện thêm các nốt yếu**.
 * **Giao diện thích ứng:**
@@ -44,8 +85,10 @@
     ├── question.js      # Tạo câu hỏi
     ├── quiz.js          # Luồng làm bài
     ├── result.js        # Kết quả
+    ├── chords.js       # Tab hợp âm, trả lời hai bước, so sánh, cặp hay nhầm
     ├── settings.js      # Cài đặt
-    └── main.js          # Khởi tạo
+    ├── main.js         # Khởi tạo
+    └── i18n.js         # Song ngữ Việt / Anh
 ```
 
 ## 🚀 Chạy và deploy

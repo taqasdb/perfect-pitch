@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Perfect Pitch Trainer V2.0</title>
+<title>Perfect Pitch Trainer v4.1.0rc0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -56,7 +56,7 @@
   <div class="top">
     <div>
       <button type="button" class="ghost back" id="backStart">← Trang chính</button>
-      <h1>Perfect Pitch <span class="badge">V3.0</span></h1>
+      <h1>Perfect Pitch <span class="badge">v4.1.0rc0</span></h1>
       <p class="sub">Luyện tai nghe nhạc &amp; cảm âm nâng cao</p>
     </div>
     <button type="button" class="ghost" id="openSettings">Cài đặt</button>
@@ -94,6 +94,7 @@
     <button type="button" class="orb" id="orb" aria-label="Nghe lại">
       <span class="gl2" id="orbIcon">♪</span><span class="lb">Nghe lại</span>
     </button>
+    <button type="button" class="ghost" id="arpBtn" hidden>Nghe rải</button>
     <p class="hint" id="hint">Nghe và chọn đáp án đúng</p>
     <div class="fb" id="fb" aria-live="polite"></div>
   </div>
@@ -182,10 +183,10 @@
       <button type="button" data-v="fixed">Cố định (4)</button><button type="button" data-v="random">Ngẫu nhiên trong phạm vi</button>
     </div>
     <h3>Kiểu phát Hợp âm</h3>
-    <div class="seg" data-set="playStyle">
+    <div class="seg" data-set="chordPlay">
+      <button type="button" data-v="harm">Vang cùng lúc</button>
       <button type="button" data-v="both">Rải + Hòa âm</button>
       <button type="button" data-v="arp">Chỉ rải nốt</button>
-      <button type="button" data-v="harm">Vang cùng lúc</button>
     </div>
 
     <div class="togrow" style="margin-top:14px">
@@ -220,6 +221,7 @@
 <script src="js/question.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/result.js"></script>
+<script src="js/chords.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/main.js"></script>
 <script src="js/i18n.js"></script>

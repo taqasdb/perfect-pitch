@@ -14,7 +14,58 @@ btn.addEventListener('click',()=>{
 document.documentElement.lang=lang;
 if(lang!=='en')return;
 
-const D=`Hôm nay bạn muốn luyện gì?|What would you like to practise today?
+const D=`Nghe màu của hợp âm, nốt gốc đổi ngẫu nhiên. Đạt 80% để mở chặng sau. Bí thì bấm “Nghe rải”.|Hear the chord colour on a random root. Score 80% to unlock the next stage. Stuck? Tap “Arpeggio”.
+Nghe rồi chọn nốt gốc và loại hợp âm, đúng cả hai mới tính điểm. Bật Pitch Reset để tránh đoán tương đối. Thời gian trả lời được gấp đôi.|Pick both the root and the chord type; both must be right. Turn on Pitch reset to block relative guessing. You get double the answer time.
+Màu hợp âm|Chord colour
+Hợp âm bảy|7th chords
+Tên hợp âm|Chord name
+Đệm hát (sắp có)|Accompaniment (soon)
+Nghe rải|Arpeggio
+Cặp hay nhầm|Confusing pairs
+Luyện cặp|Pair drill
+Xong lượt luyện cặp|Pair drill done
+Bạn chọn|You chose
+Đúng|Correct
+Hợp âm treo & thêm nốt|Suspended & added notes
+Giảm & Tăng|Diminished & augmented
+Nhóm tối|Dark group
+Thêm add9|Adding add9
+Thể đảo|Inversions
+Thể gốc|Root position
+Đảo 1|1st inversion
+Đảo 2|2nd inversion
+Bass là bậc 1|Root in bass
+Bass là bậc 3|3rd in bass
+Bass là bậc 5|5th in bass
+Trưởng hay thứ khi đảo thể|Major or minor, inverted
+Maj / Min đảo|Inverted Maj / Min
+Vị trí bass: hợp âm trưởng|Bass position: major chords
+Vị trí bass: hợp âm thứ|Bass position: minor chords
+Vị trí bass: trưởng và thứ|Bass position: major and minor
+Bass · trộn|Bass · mixed
+Ba hợp âm chính|Three primary chords
+Hợp âm giọng C|Chords in C major
+6 hợp âm giọng C|6 chords in C major
+Đủ 7 bậc giọng C|All 7 degrees of C major
+7 bậc|7 degrees
+12 nốt gốc|12 roots
+Trưởng và thứ trên mọi nốt|Major and minor on every root
+7 hợp âm trưởng tự nhiên|Major chords on 7 natural roots
+Maj tự nhiên|Natural Maj
+12 hợp âm trưởng|12 major chords
+12 hợp âm thứ|12 minor chords
+Trưởng và thứ trên 12 nốt|Major and minor on all 12 roots
+Trưởng và át 7, gốc tự nhiên|Major and dominant 7th, natural roots
+Ba loại hợp âm 7, gốc tự nhiên|Three 7th types, natural roots
+Ba loại hợp âm 7, 12 nốt gốc|Three 7th types, all 12 roots
+7 gốc|7 roots
+12 gốc|12 roots
+Chọn nốt gốc và loại hợp âm|Choose the root and chord type
+Nốt gốc|Root
+Loại hợp âm|Chord type
+Loại|Type
+mục|items
+Hôm nay bạn muốn luyện gì?|What would you like to practise today?
 Cài đặt|Settings
 Nốt nhạc|Notes
 Nghe và gọi tên nốt|Hear a note and name it
@@ -25,7 +76,6 @@ Luyện tai nghe nhạc & cảm âm nâng cao|Advanced ear training
 Nốt đơn|Single notes
 Chọn nhạc cụ và nốt tham chiếu, rồi chọn level và chặng: bắt đầu từ 3 nốt, tăng dần đến cả âm giai. Đạt từ 80% là hoàn thành chặng.|Pick an instrument and reference note, then a level and stage: start with 3 notes and build up to the full scale. Score 80% to complete a stage.
 Luyện riêng từng cặp quãng rồi mới gộp, từ nốt tự nhiên đến 12 nốt. Đạt 80% để mở chặng sau, hoặc bật “Mở khoá tất cả level” trong Cài đặt.|Practise interval pairs before combining them, from natural notes to all 12. Score 80% to unlock the next stage, or turn on “Unlock all levels” in Settings.
-Nghe màu sắc hòa âm theo tầng khóa biểu để phân biệt cấu trúc hợp âm bất kể nốt gốc.|Learn each chord colour, tier by tier, to tell chord types apart on any root.
 Âm giai sẽ được rải lần lượt từ nốt chủ âm lên quãng tám. Chú ý các bậc đặc trưng như ♭2, ♯4, ♮6 hay ♭7.|Each scale is played upward from the tonic to the octave. Listen for ♭2, ♯4, ♮6 or ♭7.
 Kiểm tra bản lĩnh Perfect Pitch thực thụ với giới hạn mạng sống, đồng hồ đếm ngược, đổi quãng tám và xóa trí nhớ âm thanh.|Test your ear with limited lives, a countdown, changing octaves and pitch reset.
 Tạm dừng|Pause
@@ -81,9 +131,6 @@ Tăng 1 giây trả lời|1 second more to answer
 Xóa trí nhớ âm thanh|Pitch reset
 Toàn bộ 12 nốt|All 12 notes
 Cả âm giai|Full scale
-Giọng C (0 dấu)|C major (no accidentals)
-Giọng F (1 giáng)|F major (1 flat)
-Giọng G (1 thăng)|G major (1 sharp)
 Đồng âm & Quãng 8|Unison & octave
 Đồng âm|Unison
 2 thứ|Minor 2nd
@@ -128,10 +175,7 @@ Tăng|Augmented
 Treo bậc 2|Sus2
 Treo bậc 4|Sus4
 Thêm bậc 9|Add9
-Hợp Âm Ba (Triads)|Triads
 4 loại hợp âm ba cơ bản|4 basic triads
-Hợp Âm Treo & Màu Sắc|Suspended & colour chords
-Tổng hợp Triads & Sus/Add9|Triads, sus & add9 mix
 Hợp Âm Bảy (7th Chords)|7th chords
 Cơ bản|Basics
 Toàn bộ 5 hợp âm bảy|All five 7th chords

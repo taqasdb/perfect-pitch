@@ -21,7 +21,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(!$('#pause').hidden)return;
-  if(/^[0-9]$/.test(e.key)){
+  if(/^[0-9]$/.test(e.key)&&q.mode!=='chordname'){
     $('#grid').children[(Number(e.key)+9)%10]?.click();
     return;
   }

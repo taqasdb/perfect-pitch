@@ -43,25 +43,63 @@ function getValidRootsForSpan(span,lo,hi){
   return list;
 }
 
-function getValidRootsForItem(item,span,lo,hi,keyTierId){
-  const baseRoots=getValidRootsForSpan(span,lo,hi);
-  if(!keyTierId||typeof KEY_TIERS==='undefined'){
-    return{roots:baseRoots,tierLabel:'',preferFlat:false};
-  }
-  const tier=KEY_TIERS.find(t=>t.id===keyTierId);
-  if(!tier)return{roots:baseRoots,tierLabel:'',preferFlat:false};
-
-  const allowed=new Set(tier.pcs);
-  const filtered=baseRoots.filter(r=>
-    item.intervals.every(iv=>allowed.has((((r+iv)%12)+12)%12))
-  );
-  if(filtered.length){
-    return{roots:filtered,tierLabel:tier.label,preferFlat:Boolean(tier.preferFlat)};
-  }
-  return{roots:baseRoots,tierLabel:'',preferFlat:Boolean(tier.preferFlat)};
+function voiceChord(intervals,inv){
+  const v=intervals.map((x,i)=>i<inv?x+12:x).sort((a,b)=>a-b);
+  return{bass:v[0]%12,offsets:v.map(x=>x-v[0])};
 }
 
-function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null,natural=false){
+function pickBass(span,pc,useRandomOct,lo,hi){
+  const any=a=>a[Math.floor(Math.random()*a.length)];
+  const all=getValidRootsForSpan(span,lo,hi);
+  if(pc==null)pc=all.length?any([...new Set(all.map(m=>m%12))]):lo%12;
+  const list=all.filter(m=>m%12===pc);
+  if(!list.length)return lo+(((pc-lo)%12)+12)%12;
+  if(useRandomOct)return any(list);
+  return list.reduce((best,m)=>Math.abs(m-65.5)<Math.abs(best-65.5)?m:best);
+}
+
+function nearestMidi(pc,anchor){
+  return anchor+((((pc-anchor)%12)+18)%12)-6;
+}
+
+function chordEvents(midis,style,noteDur){
+  const gainScale=Math.min(0.95,1.6/Math.sqrt(midis.length));
+  if(style==='harm')return midis.map(midi=>({midi,offset:0,dur:noteDur,gain:gainScale}));
+  if(style==='arp'){
+    const gap=0.24;
+    return midis.map((midi,i)=>({midi,offset:i*gap,dur:Math.max(0.6,noteDur-i*gap),gain:0.95}));
+  }
+  const gap=0.18,arpEnd=midis.length*gap+0.15;
+  return [
+    ...midis.map((midi,i)=>({midi,offset:i*gap,dur:0.55,gain:0.9})),
+    ...midis.map(midi=>({midi,offset:arpEnd,dur:Math.max(0.8,noteDur-arpEnd),gain:gainScale}))
+  ];
+}
+
+function buildChordQuestion(item,useRandomOct,stage){
+  const isPos=item.inv!=null;
+  const qualityId=isPos?stage.qualities[Math.floor(Math.random()*stage.qualities.length)]:item.quality||item.id;
+  const chord=ALL_CHORDS.find(x=>x.id===qualityId);
+  const inv=isPos?item.inv:stage&&stage.randomInv?Math.floor(Math.random()*3):0;
+  const v=voiceChord(chord.intervals,inv);
+  const wanted=item.pc==null?null:(item.pc+v.bass)%12;
+  const bass=pickBass(Math.max(...v.offsets),wanted,useRandomOct,S.minMidi,S.maxMidi);
+  const rootPc=(((bass-v.bass)%12)+12)%12;
+  const midis=v.offsets.map(o=>bass+o);
+  const rootMidi=bass-v.bass;
+  const spelled=spellNotes(rootMidi,chord.intervals,chord.steps,rootName(rootPc,qualityId).includes('♭'),true);
+  const names=[...spelled.slice(inv),...spelled.slice(0,inv)];
+  const invNote=inv?` · Đảo ${inv}`:'';
+  const info=`Gốc ${spelled[0].replace(/-?\d+$/,'')} · [${names.join(' – ')}]${invNote}`;
+  return{
+    rootMidi:bass,
+    events:chordEvents(midis,S.chordPlay,S.noteDur),
+    info,
+    chord:{rootPc,quality:qualityId,inv,bass,midis}
+  };
+}
+
+function buildQuestionAudio(mode,item,useRandomOct,stage=null,dir=null,natural=false){
   normalizeState();
   const lo=S.minMidi;
   const hi=S.maxMidi;
@@ -90,10 +128,10 @@ function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null,natur
     };
   }
 
+  if(mode==='chords'||mode==='chordname')return buildChordQuestion(item,useRandomOct,stage);
+
   const maxIv=Math.max(...item.intervals);
-  let {roots:validRoots,tierLabel,preferFlat}=mode==='chords'
-    ?getValidRootsForItem(item,maxIv,lo,hi,keyTierId)
-    :{roots:getValidRootsForSpan(maxIv,lo,hi),tierLabel:'',preferFlat:false};
+  let validRoots=getValidRootsForSpan(maxIv,lo,hi);
 
   if(natural){
     const white=[0,2,4,5,7,9,11];
@@ -115,7 +153,7 @@ function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null,natur
   }
 
   const midis=item.intervals.map(iv=>rootMidi+iv);
-  const spell=steps=>spellNotes(rootMidi,item.intervals,steps,preferFlat);
+  const spell=steps=>spellNotes(rootMidi,item.intervals,steps,false);
   let names=spell(item.steps);
   // Tam cung: chọn cách viết ít dấu hóa hơn (4 tăng hoặc 5 giảm)
   if(item.id==='TT'){
@@ -125,8 +163,7 @@ function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null,natur
   }
   const way=mode!=='intervals'?null:dir==='mix'?['asc','desc','harm'][Math.floor(Math.random()*3)]:dir||'asc';
   const noteNames=item.id==='P1'?names.join(' – '):way==='desc'?[...names].reverse().join(' ↓ '):names.join(way==='asc'?' ↑ ':' – ');
-  const tierNote=tierLabel?` · ${tierLabel}`:'';
-  const info=`Gốc ${names[0]} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}] · ngân ${noteDur}s${tierNote}`;
+  const info=`Gốc ${names[0]} (${freqOf(rootMidi).toFixed(1)} Hz) · [${noteNames}] · ngân ${noteDur}s`;
 
   if(mode==='scales'){
     const step=Math.min(0.45,Math.max(0.18,noteDur/(midis.length+1)));
@@ -150,26 +187,6 @@ function buildQuestionAudio(mode,item,useRandomOct,keyTierId=null,dir=null,natur
       // Nốt đầu tắt trước khi nốt sau vang để nghe rõ hướng đi
       dur:gap&&idx===0?gap-0.05:noteDur,
       gain:way==='harm'?gainScale:0.95
-    }));
-  }else if(S.playStyle==='harm'){
-    midis.forEach(m=>events.push({midi:m,offset:0,dur:noteDur,gain:gainScale}));
-  }else if(S.playStyle==='arp'){
-    const gap=0.24;
-    midis.forEach((m,idx)=>events.push({
-      midi:m,
-      offset:idx*gap,
-      dur:Math.max(0.6,noteDur-idx*gap),
-      gain:0.95
-    }));
-  }else{
-    const gap=0.18;
-    const arpEnd=midis.length*gap+0.15;
-    midis.forEach((m,idx)=>events.push({midi:m,offset:idx*gap,dur:0.55,gain:0.9}));
-    midis.forEach(m=>events.push({
-      midi:m,
-      offset:arpEnd,
-      dur:Math.max(0.8,noteDur-arpEnd),
-      gain:gainScale
     }));
   }
   return{rootMidi,events,info};
