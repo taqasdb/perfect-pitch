@@ -1,6 +1,6 @@
 # 🎵 Perfect Pitch Trainer
 
-**Phiên bản: v4.1.0rc2** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+**Phiên bản: v4.1.0rc3** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
 
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
@@ -14,13 +14,20 @@
 | 1 | Sửa lỗi lộ nốt gốc, khung tab con, **Màu hợp âm** | ✅ Xong (v4.1.0rc0) |
 | 2 | **Tên hợp âm** (trả lời nốt gốc + loại) | ✅ Xong (v4.1.0rc0) |
 | 3 | **Đệm hát theo bài hát**: nghe giai điệu, chọn hợp âm theo ô nhịp (thay cho 13 bài của rc1) | ✅ Xong (v4.1.0rc2) |
+| 3b | Thêm bài (8 → 35, có dân ca Việt Nam) và nút **Nghe mẫu** | ✅ Xong (v4.1.0rc3) |
 
 Cần làm trước khi phát hành v4.1.0:
 
 - [ ] Nghe thử âm thanh trên điện thoại thật (iOS, Android) với vài nhạc cụ.
 - [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
-- [ ] Nghe duyệt **giai điệu và hợp âm của 8 bài** (nhập tay, chưa được người nghe kiểm tra), nhất là hợp âm màu vàng.
+- [ ] Nghe duyệt **giai điệu và hợp âm của 35 bài** bằng nút Nghe mẫu (nhập tay, chưa được người nghe kiểm tra; riêng trường độ 5 bài dân ca là bản dựng lại), nhất là hợp âm màu vàng.
 - [ ] Thử độ trễ chạm trên tai nghe Bluetooth.
+
+### Thay đổi trong v4.1.0rc3
+
+* Thêm 27 bài: 22 bài quốc tế và 5 bài dân ca Việt Nam (nhóm mới).
+* Thêm nút **Nghe mẫu**: phát cả bài kèm hợp âm chuẩn, hiện sẵn đáp án, không tính điểm.
+* Santa Lucia trong danh sách dự kiến được thay bằng O Christmas Tree (chưa có bản nốt tin cậy).
 
 ### Thay đổi trong v4.1.0rc2
 
@@ -51,9 +58,12 @@ Chọn **nốt gốc** và **loại**, đúng cả hai mới tính điểm; kế
 
 | Mức | Bài |
 |---|---|
-| Dễ | Mary Had a Little Lamb · London Bridge · Wheels on the Bus |
-| Vừa | Twinkle Twinkle Little Star · Happy Birthday · Baby Shark |
-| Khó | Jingle Bells · We Wish You a Merry Christmas |
+| Dễ (11) | Mary Had a Little Lamb · London Bridge · Wheels on the Bus · Old MacDonald · This Old Man · Skip to My Lou · Hot Cross Buns · Clementine · Yankee Doodle · Oh! Susanna · If You're Happy and You Know It |
+| Vừa (11) | Twinkle Twinkle Little Star · Happy Birthday · Baby Shark · Silent Night · Ode to Joy · Auld Lang Syne · Amazing Grace · When the Saints Go Marching In · Red River Valley · Deck the Halls · Brahms' Lullaby |
+| Khó (8) | Jingle Bells · We Wish You a Merry Christmas · Joy to the World · The First Noel · O Christmas Tree · Greensleeves · Scarborough Fair · Bella Ciao |
+| Dân ca Việt Nam (5) | Bắc kim thang · Lý cây bông · Trống cơm · Xòe hoa · Inh lả ơi |
+
+Nốt của 5 bài dân ca dựa trên bản cảm âm công khai ([Bắc kim thang](https://www.camamviet.com/cam-am-bac-kim-thang/), [Lý cây bông](https://www.camamviet.com/cam-am-ly-cay-bong-dan-ca-nam-bo/), [Trống cơm](https://saotrucviet.com/cam-am-sao-truc-trong-com), [Xòe hoa](https://www.camamviet.com/cam-am-bai-hat-xoe-hoa/), [Inh lả ơi](https://www.tumblr.com/saotruchoalong)); trường độ, quãng tám và hợp âm là bản dựng lại. Một số bài được đổi giọng cho vừa âm vực.
 
 * Chọn tốc độ 60 / 80 / 100 BPM, âm sắc giai điệu, bật tắt gõ nhịp. Hợp âm vang bằng nhạc cụ trong Cài đặt.
 * Nghe hợp âm chủ, đếm một ô nhịp, rồi bài phát một lượt. Chạm hợp âm thì hợp âm vang ngay dưới giai điệu, không sửa được.

@@ -35,6 +35,10 @@ Nhanh|Fast
 Vừa|Medium
 Khó|Hard
 Dễ|Easy
+Nghe mẫu phát cả bài kèm hợp âm chuẩn và hiện sẵn đáp án, không tính điểm.|Preview plays the whole song with the standard chords and shows the answers; it is not scored.
+Nghe mẫu|Preview
+Bắt đầu chơi|Start playing
+Dân ca Việt Nam|Vietnamese folk songs
 Bắt đầu|Start
 Dừng|Stop
 ← Danh sách|← List
