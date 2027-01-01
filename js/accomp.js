@@ -4,6 +4,7 @@ const MELODY_INSTR=['voice','flute','violin','piano'];
 const GRACE=0.25;   // chạm trễ chừng này vẫn tính cho ô trước nếu ô đó còn trống
 const EARLY=0.15;   // ô hiện tại đã chọn: chạm sớm chừng này tính cho ô sau
 const PASS=80;
+const ALT_POINT=0.8;  // hợp âm thay thế được 0,8 điểm, đúng bản chuẩn được 1
 
 MODES.accomp={
   name:'Đệm hát',
@@ -48,11 +49,10 @@ function buildSong(song){
 
 /* ---------- Hợp âm ---------- */
 function chordMidis(name){
-  const m=/^([A-G])(♯|♭)?(m|7)?$/.exec(name);
+  const m=/^([A-G])(♯|♭)?(m7|maj7|m6|m|7|dim|sus4)?$/.exec(name);
   const pc=(LET[m[1]]+(m[2]==='♯'?1:m[2]==='♭'?-1:0)+12)%12;
-  const quality=m[3]==='m'?'Min':m[3]==='7'?'Dom7':'Maj';
-  const intervals=ALL_CHORDS.find(x=>x.id===quality).intervals;
-  // Ba bè trên nằm quanh C4–B4, dưới giai điệu; bass ở nốt gốc
+  const intervals={m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],m6:[0,3,7,9],dim:[0,3,6],sus4:[0,5,7]}[m[3]]||[0,4,7];
+  // Các bè trên nằm quanh C4–B4, dưới giai điệu; bass ở nốt gốc
   const upper=intervals.map(i=>60+(pc+i)%12).sort((a,b)=>a-b);
   return[45+(((pc-45)%12)+12)%12,...upper];
 }
@@ -223,7 +223,7 @@ function finishSong(){
   clearInterval(songTimer);cancelAnimationFrame(songRaf);
   const n=sg.bars.length;
   const count=g=>sg.answers.filter(a=>a.grade===g).length;
-  const ok=count('ok'),alt=count('alt'),acc=Math.round((ok+alt)/n*100);
+  const ok=count('ok'),alt=count('alt'),acc=Math.round((ok+alt*ALT_POINT)/n*100);
   const id=MODES.accomp.levels[sg.li].stages[sg.si].id;
   progress[id]=Math.max(progress[id]||0,acc);
   saveState();

@@ -188,6 +188,8 @@ tam cung|tritone
 Tam cung|Tritone
 Tổng hợp 13 quãng|All 13 intervals
 Gộp|Combined
+Nhập bài của bạn (MusicXML). Bài chỉ lưu trên máy này.|Import your own song (MusicXML). It is stored only on this device.
+Của tôi|My songs
 Riêng|Only
 Trưởng & Thứ Cơ Bản|Basic major & minor
 Trưởng & Thứ|Major & minor
