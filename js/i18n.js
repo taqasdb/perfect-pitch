@@ -14,12 +14,34 @@ btn.addEventListener('click',()=>{
 document.documentElement.lang=lang;
 if(lang!=='en')return;
 
-const D=`Nghe màu của hợp âm, nốt gốc đổi ngẫu nhiên. Đạt 80% để mở chặng sau. Bí thì bấm “Nghe rải”.|Hear the chord colour on a random root. Score 80% to unlock the next stage. Stuck? Tap “Arpeggio”.
+const D=`Nghe câu định giọng, rồi đoán bậc của hợp âm. Bài 10–13 nghe cả vòng và điền 4 ô. Đạt 80% để mở bài sau.|Hear the key-setting cadence, then name the chord degree. In lessons 10–13, hear a progression and fill 4 boxes. Score 80% to unlock the next lesson.
+Nghe và chọn bậc hợp âm|Hear and name the degree
+Đệm hát: chỉ định giọng ở câu đầu|Accompaniment: set the key only once
+Tắt thì câu nào cũng nghe định giọng|When off, every question starts with the cadence
+Chỉ định giọng ở câu đầu|Set the key only once
+Đệm hát|Accompaniment
+Nghe giọng|Hear the key
+Độ chính xác theo bậc|Accuracy by degree
+Hợp âm sai|Wrong chords
+Kiểm tra|Check
+Nghe 4 hợp âm|4-chord progressions
+Nghe cả vòng, điền 4 ô|Hear the progression, fill 4 boxes
+Vòng 4 hợp âm|4-chord progressions
+Vòng pop có vi|Pop loops with vi
+Vòng giọng thứ|Minor-key loops
+Vòng|Loop
+Tổng hợp, đổi giọng|Mixed, changing keys
+Thêm bậc vi|Add vi
+Thêm bậc ii, iii|Add ii, iii
+Giọng thứ|Minor key
+Đủ 6 bậc|All 6 degrees
+Giọng|Key
+Bài|Lesson
+Nghe màu của hợp âm, nốt gốc đổi ngẫu nhiên. Đạt 80% để mở chặng sau. Bí thì bấm “Nghe rải”.|Hear the chord colour on a random root. Score 80% to unlock the next stage. Stuck? Tap “Arpeggio”.
 Nghe rồi chọn nốt gốc và loại hợp âm, đúng cả hai mới tính điểm. Bật Pitch Reset để tránh đoán tương đối. Thời gian trả lời được gấp đôi.|Pick both the root and the chord type; both must be right. Turn on Pitch reset to block relative guessing. You get double the answer time.
 Màu hợp âm|Chord colour
 Hợp âm bảy|7th chords
 Tên hợp âm|Chord name
-Đệm hát (sắp có)|Accompaniment (soon)
 Nghe rải|Arpeggio
 Cặp hay nhầm|Confusing pairs
 Luyện cặp|Pair drill

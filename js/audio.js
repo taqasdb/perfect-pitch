@@ -194,13 +194,19 @@ function orbOff(){
   const o=$('#orb');if(o)o.classList.remove('on');
 }
 
-function playCurrent(manual){
+// withIntro: phát câu định giọng trước câu hỏi (đệm hát)
+function playCurrent(manual,withIntro){
   if(!q)return;
   if(manual)q.replays++;
-  const ms=playSequence(q.events,q.instr||S.instr);
+  let events=q.events;
+  if(withIntro&&q.useIntro&&q.intro){
+    const gap=Math.max(...q.intro.map(e=>e.offset+e.dur))+.5;
+    events=[...q.intro,...q.events.map(e=>({...e,offset:e.offset+gap}))];
+  }
+  const ms=playSequence(events,q.instr||S.instr);
   if(q.armAt===Infinity){
     // Bắt đầu tính giờ khoảng 1 giây sau khi nốt cuối cùng cất lên
-    const lastOnset=Math.max(...q.events.map(e=>e.offset||0));
+    const lastOnset=Math.max(...events.map(e=>e.offset||0));
     q.armAt=performance.now()+((lastOnset+1)*1000);
   }
   orbOn(ms);
