@@ -1789,3 +1789,72 @@ h1 {
   .playing #songBack::before{content:'←';font-size:20px}
   .playing .qtitle{flex:1;min-width:0}
 }
+
+/* ---------- PC: tận dụng màn hình rộng ---------- */
+@media (min-width:1024px){
+  :root{--max-w:min(1400px,94vw)}
+  #start,#result{justify-content:center}
+  #start .top{margin-bottom:28px}
+  #start h1{font-size:46px}
+  #start .sub{font-size:18px}
+  #start .picks{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  #start .pick{flex-direction:column;justify-content:center;text-align:center;min-height:min(46vh,420px)}
+  #start .pick-txt{flex:none}
+  #start .pick-ico{font-size:72px}
+  #start .pick-txt b{font-size:28px}
+  #start .pick-txt small{font-size:16px}
+  #start .pick-resume{flex-direction:row;justify-content:flex-start;text-align:left;min-height:0}
+  #start .pick-resume .pick-ico{font-size:30px}
+  #start .pick-resume .pick-txt b{font-size:20px}
+  #start .extra{margin-top:24px}
+  #start .extra .ghost{padding:16px 40px;font-size:17px}
+
+  #home{grid-template-columns:360px minmax(0,1fr)}
+
+  #quiz{max-width:960px;justify-content:center;gap:0}
+  #quiz .stage{flex:0 0 auto;padding:24px 0}
+  #quiz .orb{width:220px;height:220px}
+  #quiz .nb{min-height:110px;font-size:32px}
+  #quiz .nb.txt-sm{font-size:20px}
+  #quiz.twostep .orb{width:130px;height:130px}
+  #quiz.twostep .stage{padding:8px 0}
+  #quiz.twostep .nb{min-height:60px;font-size:20px}
+  #result{max-width:960px}
+
+  #song:not(.playing){justify-content:center}
+}
+@media (min-width:1440px){
+  #home #levels{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:1024px) and (max-height:760px){
+  #quiz .stage{padding:8px 0;gap:10px}
+  #quiz .orb{width:140px;height:140px}
+  #quiz .nb{min-height:72px;font-size:26px}
+  #start .pick{min-height:240px}
+}
+
+/* ---------- Ô nhập tốc độ ---------- */
+.bpmrow{max-width:320px;margin-top:8px}
+
+/* ---------- Bảng hợp âm cố định theo cột ---------- */
+#songPad .pad{display:flex;flex-direction:column;gap:6px}
+.padrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.padcell,.padrest{display:flex;flex-wrap:wrap;gap:4px}
+.padcell{padding:3px;border-radius:16px;background:var(--line)}
+.padrest{justify-content:center;padding-top:6px;border-top:1px solid var(--line)}
+#songPad .pad .padcell .nb{flex:1 1 52px;width:auto;padding:4px 2px}
+#songPad .pad .padrest .nb{flex:0 1 84px;width:auto;padding:4px 2px}
+#songPad .pad .nb::before{content:none}
+@media (max-width:499px){
+  #songPad .pad .nb{min-height:48px;font-size:18px}
+  .padrow{gap:6px}
+}
+@media (hover:hover) and (pointer:fine){
+  #songPad .pad .nb::after{content:attr(data-key);position:absolute;top:3px;left:7px;font-size:11px;font-weight:600;opacity:.6}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #songPad .pad{gap:4px}
+  #songPad .pad .nb,.playing #songPad .pad .nb{min-height:40px;font-size:17px}
+  .playing .track.strip .barcell{min-height:64px}
+  .playing .track.strip .beats s{height:26px}
+}

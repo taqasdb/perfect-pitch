@@ -1,5 +1,18 @@
 /* Đệm hát: nghe giai điệu một bè, chọn hợp âm theo từng ô nhịp, phát một lượt và chấm ngay */
 const SONG_BPMS=[60,80,100];
+const MIN_BPM=40,MAX_BPM=200;
+const clampBpm=v=>Number.isFinite(v=Number(v))&&v>0?Math.min(MAX_BPM,Math.max(MIN_BPM,Math.round(v))):80;
+const barSecsText=()=>`Mỗi ô nhịp: ${+(sg.song.meter*60/S.songBpm).toFixed(2)} giây`;
+// Cập nhật tại chỗ (không vẽ lại) để không làm mất cú bấm "Bắt đầu" ngay sau khi gõ số
+function setBpm(v){
+  S.songBpm=clampBpm(v);saveState();
+  $('#bpmInput').value=S.songBpm;
+  syncBpm();
+}
+function syncBpm(){
+  document.querySelectorAll('[data-songset="songBpm"] button').forEach(b=>b.classList.toggle('act',+b.dataset.v===S.songBpm));
+  $('#barSecs').textContent=barSecsText();
+}
 const MELODY_INSTR=['voice','flute','violin','piano'];
 const GRACE=0.25;   // chạm trễ chừng này vẫn tính cho ô trước nếu ô đó còn trống
 const EARLY=0.15;   // ô hiện tại đã chọn: chạm sớm chừng này tính cho ô sau
@@ -182,6 +195,38 @@ function showGrid(){
   track.firstElementChild.style.transform='';
 }
 
+/* ---------- Bảng hợp âm cố định: cột Chủ · Hạ át · Át ---------- */
+// Bài đổi giữa thứ và trưởng cùng chủ âm (Am ↔ A): tách hàng trưởng, hàng thứ
+const PARALLEL=new Set(['Lên Đền Thánh 2','Lễ Vật Tình Yêu','Biết Chúa, Biết Con','Bài ca không quên',
+  'Bài ca dâng hiến 2','Bước theo Thầy','Chúa đã xức dầu','Chứng nhân Tin Mừng']);
+const PAD_KEYS=['1234567890','QWERTYUIOP','ASDFGHJKL'];
+function chordRows(song){
+  const tonic=pcOf(song.key.replace(/m$/,'')),isMinor=c=>/^[A-G][♯♭]?m(?!aj)/.test(c);
+  const par=PARALLEL.has(song.title);
+  const base=par?tonic:(tonic+(/m$/.test(song.key)?3:0))%12;   // giọng thứ: lấy giọng trưởng song song
+  const col=(c,shift)=>[0,5,7].indexOf((pcOf(c)-base-shift+24)%12);
+  const rows=[[[],[],[]],[[],[],[]]],rest=[];
+  song.chords.forEach(c=>{
+    let r,i;
+    if(par){r=isMinor(c)?1:0;i=col(c,0)}
+    else{r=0;i=col(c,0);if(i<0){r=1;i=col(c,9)}}
+    i<0?rest.push(c):rows[r][i].push(c);
+  });
+  // Trong mỗi ô: hàng trưởng để hợp âm trưởng trước, hàng thứ để hợp âm thứ trước
+  rows.forEach((row,r)=>row.forEach(cell=>cell.sort((a,b)=>
+    (isMinor(a)!==!!r)-(isMinor(b)!==!!r)||a.length-b.length||a.localeCompare(b))));
+  rest.sort((a,b)=>(pcOf(a)-base+12)%12-(pcOf(b)-base+12)%12||a.length-b.length);
+  return{rows:rows.filter(r=>r.some(cell=>cell.length)),rest};
+}
+function padHTML(song){
+  const {rows,rest}=chordRows(song);
+  let line=0,n=0;
+  const btn=c=>{const k=PAD_KEYS[line]?.[n++]||'';return `<button type="button" class="nb" data-chord="${c}" data-key="${k}">${c}</button>`};
+  const next=html=>{line++;n=0;return html};
+  return `<div class="pad">${rows.map(r=>next(`<div class="padrow">${r.map(cell=>`<div class="padcell">${cell.map(btn).join('')}</div>`).join('')}</div>`)).join('')
+    }${rest.length?`<div class="padrest">${rest.map(btn).join('')}</div>`:''}</div>`;
+}
+
 function renderSongReady(){
   const {song}=sg;
   sg.done=false;
@@ -191,7 +236,12 @@ function renderSongReady(){
     `<button type="button" data-v="${v}" class="${String(S[set])===String(v)?'act':''}">${text}</button>`).join('')}</div>`;
   $('#songBody').innerHTML=`<div class="card">
     ${seg('Tốc độ','songBpm',SONG_BPMS.map((b,i)=>[b,`${['Chậm','Vừa','Nhanh'][i]} ${b}`]))}
-    <p class="note" id="barSecs">Mỗi ô nhịp: ${+(song.meter*60/S.songBpm).toFixed(2)} giây</p>
+    <div class="durrow bpmrow">
+      <button type="button" data-bpm-step="-1" aria-label="Giảm 1 BPM">−</button>
+      <div class="durbox"><input id="bpmInput" class="durinput" type="number" inputmode="numeric" min="${MIN_BPM}" max="${MAX_BPM}" step="1" value="${S.songBpm}" aria-label="Nhập tốc độ BPM"><span>BPM</span></div>
+      <button type="button" data-bpm-step="1" aria-label="Tăng 1 BPM">+</button>
+    </div>
+    <p class="note" id="barSecs">${barSecsText()}</p>
     ${seg('Giọng hát giai điệu','melodyInstr',MELODY_INSTR.map(k=>[k,INSTR[k].name]))}
     ${seg('Gõ nhịp','songClick',[[true,'Bật'],[false,'Tắt']])}
     </div>
@@ -254,8 +304,7 @@ function startSong(demo=false){
   if(demo){
     document.querySelectorAll('.barcell').forEach((el,i)=>fillBeats(el,bars[i]));
     $('#songPad').innerHTML=`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button></div>`;
-  }else $('#songPad').innerHTML=`<div class="pad">${song.chords.map(c=>
-    `<button type="button" class="nb" data-chord="${c}">${c}</button>`).join('')}</div>`;
+  }else $('#songPad').innerHTML=padHTML(song);
   songRaf=requestAnimationFrame(songTick);
 }
 
@@ -376,6 +425,8 @@ $('#song').addEventListener('click',e=>{
     saveState();renderSongReady();
     return;
   }
+  const step=e.target.closest('[data-bpm-step]');
+  if(step)return setBpm(S.songBpm+ +step.dataset.bpmStep);
   const chord=e.target.closest('[data-chord]');
   if(chord&&e.detail===0){tapChord(chord.dataset.chord);return}   // bàn phím
   const cell=e.target.closest('[data-bar]');
@@ -385,6 +436,15 @@ $('#song').addEventListener('click',e=>{
   if(e.target.closest('#songStop')){stopSong();renderSongReady()}
   if(e.target.closest('#songList')||e.target.closest('#songBack'))leaveSong();
 });
+// Gõ số: nhận ngay khi nằm trong giới hạn, rời ô thì tự đưa về giới hạn
+$('#song').addEventListener('input',e=>{
+  if(e.target.id!=='bpmInput')return;
+  const v=Number(e.target.value);
+  if(Number.isInteger(v)&&v>=MIN_BPM&&v<=MAX_BPM){S.songBpm=v;saveState();syncBpm()}
+});
+$('#song').addEventListener('change',e=>{
+  if(e.target.id==='bpmInput')setBpm(e.target.value||S.songBpm);
+});
 // Chấm ngay khi ngón tay chạm xuống, không đợi nhấc lên
 $('#song').addEventListener('pointerdown',e=>{
   const chord=e.target.closest('[data-chord]');
@@ -392,10 +452,11 @@ $('#song').addEventListener('pointerdown',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(!sg?.playing||!$('#sheet').hidden||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(/^[1-9]$/.test(e.key)){
-    const c=sg.song.chords[+e.key-1];
-    if(c)tapChord(c);
-  }else if(e.key==='Escape'){stopSong();renderSongReady()}
+  // Mỗi hàng phím ứng với một hàng hợp âm: số · QWE · ASD
+  const key=e.code.replace(/^(Digit|Numpad|Key)/,'');
+  const b=key.length===1&&document.querySelector(`.pad .nb[data-key="${key}"]`);
+  if(b){e.preventDefault();tapChord(b.dataset.chord)}
+  else if(e.key==='Escape'){stopSong();renderSongReady()}
 });
 // Rời tab hay khoá màn hình: huỷ lượt đang chơi
 document.addEventListener('visibilitychange',()=>{
