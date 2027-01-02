@@ -1,6 +1,7 @@
 /* Thế bấm Guitar · Piano · Ukulele (tự sinh từ nốt hợp âm, nên thử lại trên đàn) */
 const HANDS={'':'Tắt',piano:'Piano',guitar:'Guitar',uke:'Ukulele'};
 const STRINGS={guitar:[40,45,50,55,59,64],uke:[67,60,64,69]};
+const STRING_NAMES={guitar:'EADGBE',uke:'GCEA'};
 // Thế chặn quen tay, ưu tiên hơn thế tự sinh
 const SHAPES={F:'133211',Fm:'133111',Bm:'x24432','B♭':'x13331','F♯m':'244222',B7:'x21202',Adim:'x0121x'};
 const shapeCache={};
@@ -53,7 +54,9 @@ function fretSVG(name,inst){
     s+=x>0?`<circle cx="${cx}" cy="${12+(x-base+.5)*12}" r="4"/>`:`<text x="${cx}" y="9">${x<0?'×':'○'}</text>`;
   });
   for(let i=0;i<=5;i++)s+=`<path d="M0 ${12+i*12}H${W}"${i===0&&base===1?' class="nut"':''}/>`;
-  if(base>1)s+=`<text x="${W+10}" y="21">${base}</text>`;
-  return `<svg viewBox="-8 0 ${W+24} 74" height="100">${s}</svg>`;
+  // Số ngăn bên trái, tên dây bên dưới
+  for(let i=0;i<5;i++)s+=`<text class="fret" x="-12" y="${21+i*12}">${base+i}</text>`;
+  [...STRING_NAMES[inst]].forEach((n,i)=>s+=`<text class="str" x="${i*12}" y="83">${n}</text>`);
+  return `<svg viewBox="-20 0 ${W+28} 86" height="112">${s}</svg>`;
 }
 const handHTML=(name,label)=>`<figure class="hand"><figcaption>${label?`<small>${label}</small> `:''}${name}</figcaption>${S.hand==='piano'?pianoSVG(name):fretSVG(name,S.hand)}</figure>`;

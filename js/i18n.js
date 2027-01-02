@@ -205,6 +205,17 @@ Gộp|Combined
 Nhập bài của bạn (MusicXML). Bài chỉ lưu trên máy này.|Import your own song (MusicXML). It is stored only on this device.
 Của tôi|My songs
 Thánh ca|Hymns
+Chế độ chọn hợp âm|Chord input mode
+Nghe rồi chọn|Listen, then pick
+Đón nhịp|Anticipate the beat
+Kiểu phát hợp âm|Chord sound
+Cùng lúc|Block
+Rải|Arpeggio
+Hợp âm chờ|Queued chord
+Hợp âm đang chọn|Selected chord
+Chưa chọn hợp âm|No chord selected
+Thế bấm đang tắt|Diagrams off
+Đang phát|Now playing
 Đang chờ kiểm duyệt|Under review
 Đức Mẹ|Marian
 Nhập Lễ|Entrance

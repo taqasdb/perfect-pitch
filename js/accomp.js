@@ -52,19 +52,27 @@ function parseNotes(str){
   });
 }
 // Phách mạnh, mạnh vừa, nhẹ
-const beatWeight=(t,song)=>t<.01?1:Math.abs(t-(song.meter===4?2:song.ts==='6/8'?1.5:-9))<.01?.93:.83;
+const beatWeight=(t,song)=>t<.01?1:song.ts==='6/8'?(Math.abs(t-1.5)<.01?.86:.76):Math.abs(t-(song.meter===4?2:-9))<.01?.93:.83;
 
 /* ---------- Chia ô theo phách ---------- */
 const timeSig=song=>song.ts||`${song.meter}/4`;
+// unit: độ dài một phách (nốt đen = 1). Nhịp 6/8 đếm 2 phách kép, mỗi phách 3 móc đơn
 function beatInfo(song){
+  if(timeSig(song)==='6/8')return{n:2,unit:1.5,sub:3,accent:i=>i===0};
   const [n,d]=timeSig(song).split('/').map(Number);
-  return{n,unit:4/d,accent:i=>i===0||(timeSig(song)==='6/8'&&i===3)};
+  return{n,unit:4/d,sub:1,accent:i=>i===0};
 }
-// Tên hợp âm ở phách bắt đầu, các phách còn lại để trống
+const beatsHTML=song=>{const {n,sub}=beatInfo(song);return`<s>${sub>1?'<u></u>'.repeat(sub):''}</s>`.repeat(n)};
+// Tên hợp âm đặt đúng vị trí đổi trong ô, kể cả giữa một phách
 function fillBeats(cell,bar){
-  const {unit}=beatInfo(sg.song),spans=cell.querySelectorAll('.beats s');
+  const box=cell.querySelector('.beats');
+  box.querySelectorAll('em').forEach(e=>e.remove());
   let t=0;
-  bar.t.forEach(([name,len])=>{const s=spans[Math.round(t/unit)];if(s)s.textContent=name;t+=len});
+  bar.t.forEach(([name,len])=>{
+    const e=document.createElement('em');
+    e.textContent=name;e.style.left=`${t/sg.song.meter*100}%`;e.style.width=`${len/sg.song.meter*100}%`;
+    box.append(e);t+=len;
+  });
 }
 // Phát hợp âm đệm của một ô, đổi đúng phách
 const barChords=bar=>{let t=0;return bar.t.map(([chord,len])=>{const e={chord,t,len};t+=len;return e})};
@@ -126,16 +134,16 @@ function chordMidis(name){
 }
 
 /* ---------- Trạng thái một lượt chơi ---------- */
-let sg=null,songTimer=null,songRaf=null,chordVoices=[];
+let sg=null,beatTimer=null,songTimer=null,songRaf=null,chordVoices=[];
 
 function voice(midi,instr,at,dur,gain){
   scheduleVoice(midi,instr,at,dur,gain);
   return activeVoices.at(-1);
 }
-function click(at,accent){
+function click(at,accent,soft){
   const o=ctx.createOscillator(),g=ctx.createGain();
   o.frequency.value=accent?1500:1000;
-  g.gain.setValueAtTime(accent?.12:.06,at);
+  g.gain.setValueAtTime(soft?(accent?.06:.028):(accent?.12:.06),at);
   g.gain.exponentialRampToValueAtTime(.001,at+.05);
   o.connect(g);g.connect(master);
   o.start(at);o.stop(at+.06);
@@ -147,6 +155,38 @@ function playChordNow(name,dur){
   const t=ctx.currentTime;
   chordVoices.forEach(v=>{v.fade.gain.setTargetAtTime(0,t,.02)});
   chordVoices=chordMidis(name).map(m=>voice(m,S.instr,t+.01,dur,.55));
+}
+
+/* ---------- Đón nhịp: chọn trước, chốt đúng đầu ô ---------- */
+const LOCK=.05;   // chốt trước đầu ô chừng này (giây) để kịp xếp lịch âm thanh
+const PICK_MODES=[['listen','Nghe rồi chọn'],['beat','Đón nhịp']];
+const BEAT_STYLES=[['harm','Cùng lúc'],['arp','Rải'],['mute','Tắt']];
+const modeText=()=>sg.mode==='beat'
+  ?`Đón nhịp (${BEAT_STYLES.find(x=>x[0]===sg.style)[1].toLowerCase()})`:'Nghe rồi chọn';
+// Thời điểm và độ dài của ô b, tính cả lần đổi tốc độ đang chờ
+function barTime(b){
+  const c=sg.change;
+  return c&&b>=c.bar?{at:c.at+(b-c.bar)*c.barDur,dur:c.barDur}:{at:sg.start+b*sg.barDur,dur:sg.barDur};
+}
+function markKey(name){
+  document.querySelectorAll('.pad .nb').forEach(k=>k.classList.toggle('picked',k.dataset.chord===name));
+}
+function playBeatChord(name,at,dur){
+  if(sg.style==='mute')return;
+  const midis=chordMidis(name),gap=sg.style==='arp'?Math.min(.22,dur/(midis.length+1)):0;
+  midis.forEach((m,i)=>voice(m,S.instr,at+i*gap,Math.max(.3,dur*.95-i*gap),.55));
+}
+function lockBar(){
+  if(!sg?.playing||sg.demo||sg.mode!=='beat')return;
+  while(sg.lockNext<sg.bars.length){
+    const i=sg.lockNext,{at,dur}=barTime(i);
+    if(ctx.currentTime<at-LOCK)break;
+    const pick=sg.queued;
+    sg.answers[i]=pick?{pick,grade:gradeChord(sg.bars[i],pick)}:{pick:null,grade:'no',miss:true};
+    if(pick)playBeatChord(pick,Math.max(at,ctx.currentTime),dur);
+    sg.queued=null;sg.lockNext++;
+    paintBar(i);markKey(null);showHands();
+  }
 }
 
 // Giao diện đang phát: khối gọn ở giữa màn hình, nút Dừng trên đầu trang
@@ -162,7 +202,9 @@ function stopSong(){
   cancelAnimationFrame(songRaf);
   stopCur();orbOff();
   chordVoices=[];
-  if(sg)sg.playing=false;
+  clearInterval(beatTimer);
+  // Dừng hay tạm dừng đều bỏ hợp âm đang chờ
+  if(sg){sg.playing=false;sg.queued=null;sg.lastPick=null;sg.pickedBar=null;markKey(null)}
 }
 
 function openSong(li,si){
@@ -175,7 +217,7 @@ function openSong(li,si){
 }
 
 const barsHTML=()=>`<div class="track"><div class="bars">${sg.bars.map((_,i)=>
-  `<button type="button" class="barcell" data-bar="${i}"><i>${i+1}</i><span class="beats">${'<s></s>'.repeat(beatInfo(sg.song).n)}</span><b></b><small></small></button>`).join('')}</div></div>`;
+  `<button type="button" class="barcell" data-bar="${i}"><i>${i+1}</i><span class="beats${beatInfo(sg.song).sub>1?' compound':''}">${beatsHTML(sg.song)}</span><b></b><small></small></button>`).join('')}</div></div>`;
 
 // Khi phát: ô nhịp chạy ngang, vạch phách đứng yên. pos = số ô đã trôi qua vạch
 const PLAYHEAD=.3;
@@ -243,25 +285,38 @@ function toolbarHTML(){
   return `<div class="playbar">
     <button type="button" class="ghost" data-act="pause">${sg.paused==null?'Tạm dừng':'Tiếp tục'}</button>
     <button type="button" class="ghost" data-act="slower" aria-label="Giảm 5 BPM">−</button>
-    <b id="liveBpm">${S.songBpm} BPM</b>
+    <b id="liveBpm">♩ = ${S.songBpm} BPM</b>
     <button type="button" class="ghost" data-act="faster" aria-label="Tăng 5 BPM">+</button>
     <button type="button" class="ghost" data-act="click">Gõ nhịp: ${S.songClick?'Bật':'Tắt'}</button>
     <button type="button" class="ghost" data-act="hand">Thế bấm: ${HANDS[S.hand]||'Tắt'}</button>
-  </div><div id="hands"></div>`;
+  </div><div class="chordzone">
+    <div class="queue" aria-live="polite"><small>${sg.mode==='beat'?'Hợp âm chờ':'Hợp âm đang chọn'}</small><b id="queued">–</b></div>
+    <div id="hands"></div>
+  </div>`;
 }
 // Không lộ đáp án: khi chơi chỉ hiện hợp âm vừa bấm; Nghe mẫu hiện hợp âm đang phát và kế tiếp
 function showHands(){
   const box=$('#hands');if(!box)return;
-  let list=[];
-  if(S.hand&&sg.demo){
+  let list=[],shown=sg.mode==='beat'?sg.queued:sg.lastPick;
+  if(sg.demo){
     const all=sg.bars.flatMap((bar,b)=>barChords(bar).map(e=>({c:e.chord,at:b*sg.song.meter+e.t})));
     const pos=sg.playing?(heardTime()-sg.start)/sg.beat:0;
     let i=0;while(i+1<all.length&&all[i+1].at<=pos)i++;
     const next=all.slice(i+1).find(e=>e.c!==all[i].c);
-    list=[[all[i].c,'Đang phát'],...(next?[[next.c,'Kế tiếp']]:[])];
-  }else if(S.hand&&sg.lastPick)list=[[sg.lastPick,'']];
+    shown=all[i].c;
+    if(S.hand)list=[[all[i].c,'Đang phát'],...(next?[[next.c,'Kế tiếp']]:[])];
+  }else if(S.hand&&shown)list=[[shown,'']];
+  const q=$('#queued');
+  if(q){
+    q.textContent=shown||'–';
+    if(sg.demo)q.previousElementSibling.textContent='Đang phát';
+  }
   const sig=S.hand+list.join();
-  if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML=list.map(([c,l])=>handHTML(c,l)).join('')}
+  if(box.dataset.sig!==sig){
+    box.dataset.sig=sig;
+    box.innerHTML=list.map(([c,l])=>handHTML(c,l)).join('')
+      ||`<p class="note">${S.hand?'Chưa chọn hợp âm':'Thế bấm đang tắt'}</p>`;
+  }
 }
 function renderBar(){
   const old=document.querySelector('.playbar');
@@ -273,7 +328,7 @@ function pauseSong(){
   if(!sg?.playing)return;
   const at=Math.max(sg.from,sg.cursor);
   stopSong();setPlaying(true);
-  sg.paused=at;renderBar();
+  sg.paused=at;renderBar();showHands();
   $('#songNow').textContent=`Đã tạm dừng ở ô ${at+1}`;
 }
 // Đổi tốc độ: có hiệu lực từ ô kế tiếp chưa được xếp lịch
@@ -296,10 +351,12 @@ function renderSongReady(){
   const {song}=sg;
   sg.done=false;
   $('#songTitle').textContent=song.title;
-  $('#songInfo').textContent=`Giọng ${song.key} · nhịp ${timeSig(song)} · ${sg.bars.length} ô nhịp`;
+  $('#songInfo').textContent=`Giọng ${song.key} · nhịp ${timeSig(song)}${timeSig(song)==='6/8'?' · BPM tính theo ♩':''} · ${sg.bars.length} ô nhịp`;
   const seg=(label,set,list)=>`<h3 class="qh">${label}</h3><div class="seg wrap" data-songset="${set}">${list.map(([v,text])=>
     `<button type="button" data-v="${v}" class="${String(S[set])===String(v)?'act':''}">${text}</button>`).join('')}</div>`;
   $('#songBody').innerHTML=`<div class="card">
+    ${seg('Chế độ chọn hợp âm','songPick',PICK_MODES)}
+    ${S.songPick==='beat'?seg('Kiểu phát hợp âm','beatStyle',BEAT_STYLES)+'<p class="note">Chọn trước hợp âm cho ô kế tiếp; đến đầu ô hợp âm được chốt và phát.</p>':''}
     ${seg('Tốc độ','songBpm',SONG_BPMS.map((b,i)=>[b,`${['Chậm','Vừa','Nhanh'][i]} ${b}`]))}
     <div class="durrow bpmrow">
       <button type="button" data-bpm-step="-1" aria-label="Giảm 1 BPM">−</button>
@@ -350,7 +407,9 @@ function startSong(demo=false,from=0){
   });
   events.sort((a,b)=>a.p-b.p);
 
-  Object.assign(sg,{playing:true,done:false,demo,from,paused:null,change:null,minBpm:Math.min(oldMin,S.songBpm),
+  // Chế độ chốt lúc bắt đầu bài, giữ nguyên khi vào lại
+  if(!resume){sg.mode=S.songPick;sg.style=S.beatStyle}
+  Object.assign(sg,{playing:true,done:false,demo,from,paused:null,queued:null,lockNext:from,change:null,minBpm:Math.min(oldMin,S.songBpm),
     beat,barDur,start,countAt,lastPick:null,pickedBar:null,cursor:-1,closed:from,
     answers:bars.map((_,i)=>old&&i<from?old[i]:null)});
   if(!resume)chordMidis(song.key).forEach(x=>voice(x,S.instr,t0,1.3,.55));
@@ -363,13 +422,14 @@ function startSong(demo=false,from=0){
       const at=c?c.at+(e.p-c.bar*m)*len:sg.start+e.p*len;
       if(at>=ctx.currentTime+.6)break;
       next++;
-      if(e.click){if(e.count||S.songClick)click(at,e.accent)}
+      if(e.click){if(e.count||S.songClick)click(at,e.accent,timeSig(song)==='6/8')}
       else if(e.chord)chordMidis(e.chord).forEach(x=>voice(x,S.instr,at,e.len*len*.95,e.gain));
       else voice(e.midi,S.melodyInstr,at,Math.max(.12,e.len*len*(e.hold||.95)),e.gain??.9);
     }
   };
   pump();
   songTimer=setInterval(pump,100);
+  beatTimer=setInterval(lockBar,15);
 
   $('#songBody').innerHTML=`<p class="songnow" id="songNow" aria-live="polite">${resume?'Vào lại…':`Lấy giọng ${song.key}…`}</p>${barsHTML()}`;
   document.querySelector('.track').classList.add('strip');
@@ -377,6 +437,7 @@ function startSong(demo=false,from=0){
   if(demo)document.querySelectorAll('.barcell').forEach((el,i)=>fillBeats(el,bars[i]));
   else sg.answers.forEach((a,i)=>{if(a)paintBar(i)});
   $('#songPad').innerHTML=toolbarHTML()+(demo?`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button></div>`:padHTML(song));
+  showHands();
   songRaf=requestAnimationFrame(songTick);
 }
 
@@ -390,7 +451,7 @@ function songTick(){
   if(c&&t>=c.at){Object.assign(sg,{start:c.at-c.bar*c.barDur,barDur:c.barDur,beat:c.beat,change:null})}
   const {start,barDur,bars,beat,countAt,from}=sg,lead=start+from*barDur;
   while(sg.closed<bars.length&&t>start+(sg.closed+1)*barDur+GRACE){
-    if(!sg.demo&&!sg.answers[sg.closed]){sg.answers[sg.closed]={pick:null,grade:'no'};paintBar(sg.closed)}
+    if(!sg.demo&&sg.mode!=='beat'&&!sg.answers[sg.closed]){sg.answers[sg.closed]={pick:null,grade:'no'};paintBar(sg.closed)}
     sg.closed++;
   }
   const cur=t<lead?-1:Math.min(bars.length-1,Math.floor((t-start)/barDur));
@@ -406,7 +467,7 @@ function songTick(){
   moveStrip((t-start)/barDur);
   showHands();
   // Ô sẽ nhận cú bấm, nếu khác ô đang phát
-  const aim=sg.demo?-1:tapTarget(t);
+  const aim=sg.demo?-1:sg.mode==='beat'?sg.lockNext:tapTarget(t);
   document.querySelectorAll('.barcell').forEach((el,i)=>el.classList.toggle('target',i===aim&&i!==cur&&!sg.answers[i]));
   if(sg.pickedBar!=null&&cur>sg.pickedBar){
     document.querySelector('.pad .nb.picked')?.classList.remove('picked');sg.pickedBar=null;
@@ -416,6 +477,11 @@ function songTick(){
     [Math.floor((t-start-cur*barDur)/(beatInfo(sg.song).unit*beat))]||null;
   const prev=document.querySelector('.beats s.on');
   if(prev!==on){prev?.classList.remove('on');on?.classList.add('on')}
+  const bi=beatInfo(sg.song),into=t-start-cur*barDur;
+  const tick=on&&bi.sub>1?on.children[Math.floor(into/(bi.unit/bi.sub*beat))%bi.sub]:null;
+  const old=document.querySelector('.beats u.on');
+  if(old!==tick){old?.classList.remove('on');tick?.classList.add('on')}
+  lockBar();
   if(sg.closed>=bars.length){
     if(sg.demo){stopSong();renderSongReady()}else finishSong();
     return;
@@ -439,6 +505,12 @@ const gradeChord=(bar,pick)=>pick===bar.c?'ok':bar.y.includes(pick)?'alt':'no';
 
 function tapChord(name){
   if(!sg?.playing||sg.demo)return;
+  if(sg.mode==='beat'){
+    // Chỉ đưa vào khu chờ; đổi bao nhiêu lần cũng được cho đến đầu ô
+    lockBar();
+    if(sg.lockNext>=sg.bars.length)return;
+    sg.queued=name;markKey(name);showHands();return;
+  }
   const t=heardTime(),i=tapTarget(t);
   if(i<0||sg.answers[i])return;
   sg.answers[i]={pick:name,grade:gradeChord(sg.bars[i],name)};
@@ -455,14 +527,14 @@ function paintBar(i){
   if(!el||!a)return;
   el.classList.add(a.grade);
   fillBeats(el,bar);   // đã chấm: hiện hợp âm chuẩn đúng phách
-  el.querySelector('b').textContent=a.pick||'–';
+  el.querySelector('b').textContent=a.pick||(a.miss?'Miss':'–');
   // Vàng và đỏ: hiện thêm hợp âm chuẩn
   el.querySelector('small').textContent=a.grade==='ok'?'':`→ ${bar.c}`;
 }
 
 function finishSong(){
   sg.playing=false;sg.done=true;
-  clearInterval(songTimer);cancelAnimationFrame(songRaf);
+  clearInterval(songTimer);clearInterval(beatTimer);cancelAnimationFrame(songRaf);
   setPlaying(false);
   showGrid();
   const n=sg.bars.length;
@@ -472,7 +544,7 @@ function finishSong(){
   progress[id]=Math.max(progress[id]||0,acc);
   saveState();
   document.querySelectorAll('.barcell,.beats s').forEach(el=>el.classList.remove('now','on'));
-  $('#songNow').innerHTML=`<b>${acc}%</b> · ${sg.minBpm} BPM · ${acc>=PASS?'Đạt':'Cần luyện thêm'}<br><small>Xanh ${ok} · Vàng ${alt} · Đỏ ${n-ok-alt}. Chạm một ô để nghe lại với hợp âm chuẩn.</small>`;
+  $('#songNow').innerHTML=`<b>${acc}%</b> · ${sg.minBpm} BPM · ${acc>=PASS?'Đạt':'Cần luyện thêm'}<br><small>Chế độ: ${modeText()}<br>Xanh ${ok} · Vàng ${alt} · Đỏ ${n-ok-alt}${sg.mode==='beat'?` (Miss ${sg.answers.filter(a=>a.miss).length})`:''}. Chạm một ô để nghe lại với hợp âm chuẩn.</small>`;
   $('#songNow').scrollIntoView({block:'nearest'});
   $('#songPad').innerHTML=`<div class="actions"><button type="button" class="primary" id="songAgain">Chơi lại</button>
     <button type="button" class="secondary" id="songList">Về danh sách</button></div>`;

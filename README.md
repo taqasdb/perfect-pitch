@@ -1,6 +1,6 @@
 # 🎵 Perfect Pitch Trainer
 
-**Phiên bản: v4.2.0rc1** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+**Phiên bản: v4.2.0rc2** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
 
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
@@ -22,6 +22,28 @@ Cần làm trước khi phát hành v4.1.0:
 - [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
 - [ ] Nghe duyệt **giai điệu và hợp âm của 36 bài** bằng nút Nghe mẫu (nhập tay, chưa được người nghe kiểm tra; riêng trường độ 5 bài dân ca là bản dựng lại), nhất là hợp âm màu vàng.
 - [ ] Thử độ trễ chạm trên tai nghe Bluetooth.
+
+### Thay đổi trong v4.2.0rc2
+
+**Hai chế độ chọn hợp âm** (chọn trước khi bắt đầu bài)
+
+* **Nghe rồi chọn:** chạm hợp âm nào, nghe ngay hợp âm đó (như trước).
+* **Đón nhịp:** chọn trước hợp âm cho ô kế tiếp, đổi được nhiều lần. Đầu ô, hợp âm được chốt và phát ở phách 1 theo kiểu **Cùng lúc**, **Rải** hoặc **Tắt**. Không có hợp âm chờ thì tính **Miss**. Tạm dừng sẽ xoá hợp âm chờ. Một ô nhận một hợp âm.
+* Hai chế độ chấm cùng tiêu chí (đúng 1 điểm, thay thế 0,8, đạt từ 80%). Kết quả ghi rõ chế độ đã chơi.
+
+**Khung chờ và thế bấm**
+
+* Nằm giữa thanh điều khiển và bảng hợp âm: bên trái là hợp âm chờ, bên phải là sơ đồ.
+* Guitar và Ukulele có số ngăn bên trái và tên dây bên dưới.
+
+**Nhịp 6/8**
+
+* Đếm 2 phách kép, mỗi phách 3 móc đơn; phách 1 mạnh, phách 2 nhẹ hơn.
+* Gõ nhịp 2 tiếng mỗi ô, âm lượng nhỏ hơn.
+* Mỗi ô hiện 2 khối, mỗi khối 3 vạch; tên hợp âm đặt đúng chỗ đổi.
+* BPM tính theo nốt đen (♩).
+
+Chưa làm: số ngón tay trên sơ đồ, lặp đoạn, dịch giọng.
 
 ### Thay đổi trong v4.2.0rc1
 

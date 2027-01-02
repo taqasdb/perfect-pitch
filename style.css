@@ -1898,3 +1898,57 @@ body:has(#song.playing:not([hidden])){background:var(--bg1)}
   #songPad .pad .degree .nb:not(:first-child){min-height:28px}
   #songPad .pad .nb{font-size:13px}
 }
+
+/* ---------- Khung chờ hợp âm + thế bấm ---------- */
+.chordzone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch;margin:8px auto;width:100%;max-width:520px}
+.queue,#hands{display:flex;align-items:center;justify-content:center;min-height:124px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
+.queue{flex-direction:column;border-style:dashed;border-color:var(--accent)}
+.queue small{color:var(--muted);font-weight:700}
+.queue b{font-size:42px;line-height:1.2}
+#hands:empty{display:flex}
+#hands{gap:10px}
+#hands .hand svg{height:96px;max-width:100%}
+#hands .hand:nth-child(2){opacity:.55}
+.hand text.fret,.hand text.str{font-size:8px;fill:var(--muted);font-weight:700}
+
+/* ---------- Ô nhịp: nhãn hợp âm đúng vị trí, 6/8 là hai phách kép ---------- */
+.beats{position:relative}
+.beats em{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:3px;border-left:2px solid var(--accent);font-style:normal;font-weight:800;font-size:12px;white-space:nowrap;pointer-events:none;z-index:1}
+.beats.compound{gap:6px}
+.beats.compound s{align-items:flex-end;gap:2px;padding:3px}
+.beats.compound u{flex:1;height:6px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent);text-decoration:none}
+.beats.compound s.on{background:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.beats.compound u.on{background:var(--accent);height:10px}
+@media (orientation:landscape) and (max-height:520px){
+  .chordzone{margin:2px auto;gap:6px}
+  .queue,#hands{min-height:64px;border-radius:10px}
+  .queue b{font-size:24px;line-height:1.1}
+  #hands .hand svg{height:56px}
+  #hands .hand figcaption{display:none}
+}
+
+/* Màn ngang thấp: thanh điều khiển và khung chờ chung một hàng để bảng hợp âm không bị khuất */
+@media (orientation:landscape) and (max-height:520px){
+  .playing #songPad{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .playing #songPad .playbar{flex:1;min-width:0;gap:4px}
+  .playing #songPad .playbar .ghost{padding:4px 8px;font-size:13px}
+  .playing .chordzone{width:250px;margin:0}
+  .playing #songPad .pad,.playing #songPad .actions{width:100%}
+  .playing .queue,.playing #hands{min-height:60px}
+  .playing #hands .note{margin:0;font-size:11px;text-align:center}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .playing .qhead button,.playing .stopbtn{padding:4px 10px}
+  .playing .songnow{font-size:14px;margin:0}
+  .playing .track.strip{padding:10px 0 2px}
+  .playing .track.strip .barcell{min-height:52px;padding-top:2px;padding-bottom:2px;display:grid;grid-template-columns:1fr auto auto;column-gap:6px;align-content:center;align-items:center}
+  .playing .track.strip .barcell i,.playing .track.strip .barcell .beats{grid-column:1/-1;margin:0;justify-self:stretch;text-align:center;line-height:1.2}
+  .playing .track.strip .barcell b{grid-column:1/3;font-size:15px;line-height:1.1}
+  .playing .track.strip .barcell small{grid-column:3;font-size:11px}
+  .playing #songPad .pad .nb{min-height:30px}
+  .playing #songPad .pad .degree .nb:not(:first-child){min-height:24px}
+  .playing .queue,.playing #hands{min-height:52px}
+  .playing .queue small{font-size:11px}
+  .playing .queue b{font-size:20px}
+  .playing #hands .hand svg{height:50px}
+}
