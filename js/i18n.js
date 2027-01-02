@@ -137,6 +137,9 @@ Thấp nhất|Lowest
 Cao nhất|Highest
 3 quãng 8|3 octaves
 Quãng tám|Octave
+Nhập tốc độ BPM|Tempo in BPM
+Giảm 1 BPM|Down 1 BPM
+Tăng 1 BPM|Up 1 BPM
 Cố định (4)|Fixed (4)
 Ngẫu nhiên trong phạm vi|Random within range
 Kiểu phát Hợp âm|Chord playback
