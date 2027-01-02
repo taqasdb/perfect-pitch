@@ -23,13 +23,45 @@ MODES.accomp={
 };
 
 /* ---------- Dựng bài thành dòng thời gian tính bằng phách ---------- */
-function parseNotes(text){
-  return text.split(' ').map(t=>{
-    const [name,len]=t.split(':');
+/* Ký hiệu sắc thái:
+   sau trường độ: > nhấn, ' ngắt (staccato), ~ luyến (legato). Ví dụ 'D4:1.5> E4:.5~'
+   cường độ, đặt trong ô nhịp: @p @mp @mf @f (giữ đến khi đổi); @< @> (trong ô đó) */
+const DYN={p:.55,mp:.72,mf:.9,f:1.1};
+const ART={'>':{accent:1.3},"'":{hold:.5},'~':{hold:1.05}};
+function parseNotes(str){
+  return str.trim().split(/\s+/).filter(t=>t&&t[0]!=='@').map(tok=>{
+    const mark=ART[tok.at(-1)]?tok.at(-1):'';
+    const [name,len]=(mark?tok.slice(0,-1):tok).split(':');
     if(name==='R')return{midi:null,len:+len};
     const m=/^([A-G])(♯|♭)?(\d)$/.exec(name);
     const midi=(+m[3]+1)*12+LET[m[1]]+(m[2]==='♯'?1:m[2]==='♭'?-1:0);
-    return{midi,len:+len};
+    return{midi,len:+len,...ART[mark]};
+  });
+}
+// Phách mạnh, mạnh vừa, nhẹ
+const beatWeight=(t,meter)=>t<.01?1:Math.abs(t-(meter===4?2:meter===3?1.5:-9))<.01?.93:.83;
+
+/* ---------- Hợp âm thay thế theo chức năng (chủ, hạ át, át) ---------- */
+// Quãng của nốt gốc so với chủ âm
+const SUBS={major:[[0,9],[0,4],[5,2],[7,11]],minor:[[0,3],[0,8],[5,2],[5,8],[7,11]]};
+const pcOf=name=>chordMidis(name)[0]%12;
+const tones=name=>new Set(chordMidis(name).slice(1).map(m=>m%12));
+function theoryAlts(song,bar){
+  const minor=/m$/.test(song.key),tonic=pcOf(song.key);
+  const strong=[];let t=0;
+  const pos=song.meter===4?[0,2]:song.meter===2?[0,1]:[0,1.5];
+  parseNotes(bar.m).forEach(n=>{
+    if(n.midi!=null&&pos.some(p=>p>=t-.01&&p<t+n.len-.01))strong.push(n.midi%12);
+    t+=n.len;
+  });
+  if(!strong.length)return[];
+  const deg=c=>(pcOf(c)-tonic+12)%12,a=deg(bar.c),base=tones(bar.c);
+  return song.chords.filter(c=>{
+    if(c===bar.c)return false;
+    const b=deg(c),set=tones(c);
+    return SUBS[minor?'minor':'major'].some(([x,y])=>(a===x&&b===y)||(a===y&&b===x))
+      &&[...set].filter(p=>base.has(p)).length>=2
+      &&strong.every(p=>set.has(p));
   });
 }
 const noteLen=list=>list.reduce((a,n)=>a+n.len,0);
@@ -46,7 +78,10 @@ function buildSong(song){
         const last=notes.at(-1);
         notes=[...notes.slice(0,-1),{...last,len:last.len-pickLen},...pickup];
       }
-      bars.push({notes,c:bar.c,y:bar.y});
+      // Ô đầu và ô kết giữ nguyên để không mất cảm giác giọng
+      const extra=i&&i<song.bars.length-1?theoryAlts(song,bar):[];
+      const dyn=bar.m.split(/\s+/).filter(x=>x[0]==='@').map(x=>x.slice(1));
+      bars.push({notes,dyn,c:bar.c,y:[...new Set([...bar.y,...extra])]});
     });
   }
   return{bars,pickup,pickLen};
@@ -140,11 +175,19 @@ function startSong(demo=false){
   for(let i=0;i<song.meter;i++)events.push({at:countAt+i*beat,click:true,accent:i===0});
   let at=start-pickLen*beat;
   pickup.forEach(n=>{events.push({at,midi:n.midi,dur:n.len*beat});at+=n.len*beat});
+  let level=DYN[song.dyn]||DYN.mf;
   bars.forEach((bar,b)=>{
     at=start+b*barDur;
+    bar.dyn.forEach(d=>{if(DYN[d])level=DYN[d]});
+    const ramp=bar.dyn.includes('<')?.35:bar.dyn.includes('>')?-.35:0;
+    const gainAt=t=>level*(1+ramp*t/song.meter);
     if(S.songClick)for(let i=0;i<song.meter;i++)events.push({at:at+i*beat,click:true,accent:i===0});
-    if(demo)events.push({at,chord:bar.c,dur:barDur});
-    bar.notes.forEach(n=>{if(n.midi!=null)events.push({at,midi:n.midi,dur:n.len*beat});at+=n.len*beat});
+    if(demo)events.push({at,chord:bar.c,dur:barDur,gain:.55*level});
+    let t=0;
+    bar.notes.forEach(n=>{
+      if(n.midi!=null)events.push({at,midi:n.midi,dur:n.len*beat,hold:n.hold,gain:gainAt(t)*beatWeight(t,song.meter)*(n.accent||1)});
+      at+=n.len*beat;t+=n.len;
+    });
   });
   events.sort((a,b)=>a.at-b.at);
 
@@ -156,8 +199,8 @@ function startSong(demo=false){
     while(next<events.length&&events[next].at<ctx.currentTime+.6){
       const e=events[next++];
       if(e.click)click(e.at,e.accent);
-      else if(e.chord)chordMidis(e.chord).forEach(m=>voice(m,S.instr,e.at,e.dur*.95,.55));
-      else voice(e.midi,S.melodyInstr,e.at,Math.max(.12,e.dur*.95),1);
+      else if(e.chord)chordMidis(e.chord).forEach(m=>voice(m,S.instr,e.at,e.dur*.95,e.gain));
+      else voice(e.midi,S.melodyInstr,e.at,Math.max(.12,e.dur*(e.hold||.95)),e.gain??.9);
     }
   };
   pump();

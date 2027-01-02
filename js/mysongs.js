@@ -1,6 +1,7 @@
 /* Thánh ca (chờ nghe duyệt). Sửa trực tiếp file này để thêm hoặc chỉnh bài.
    cat: mục con. Mỗi ô nhịp: ['nốt:số phách ...', 'hợp âm chuẩn', 'hợp âm thay thế (nếu có)']
-   Hợp âm thay thế gồm bản gốc và phần suy luận từ nốt phách mạnh. Ô ghi "soát" bị lệch nhịp, đã tự bù. */
+   Hợp âm thay thế gồm bản gốc và phần suy luận từ nốt phách mạnh. Ô ghi "soát" bị lệch nhịp, đã tự bù.
+   Sắc thái: xem ghi chú đầu phần parseNotes trong js/accomp.js, ví dụ '@mp D4:1> E4:1~'. */
 [
  {id:'dang-niem-cam-men',title:'Dâng Niềm Cảm Mến',cat:'Dâng Lễ',level:4,key:'Am',meter:2,verses:1,pickup:'A4:0.5 E4:0.5',bars:[
   ['C5:0.5 B4:0.5 B4:0.5 A4:0.5','Am'],
