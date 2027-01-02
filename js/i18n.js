@@ -205,6 +205,7 @@ Gộp|Combined
 Nhập bài của bạn (MusicXML). Bài chỉ lưu trên máy này.|Import your own song (MusicXML). It is stored only on this device.
 Của tôi|My songs
 Thánh ca|Hymns
+Đóng|Close
 Bài đang tạm dừng. Đóng bảng rồi bấm ▶ để chơi tiếp.|Paused. Close this panel, then press ▶ to continue.
 Chế độ chọn hợp âm|Chord input mode
 Nghe rồi chọn|Listen, then pick
