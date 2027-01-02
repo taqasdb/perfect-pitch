@@ -1709,7 +1709,11 @@ h1 {
 .songnow{text-align:center;font-weight:800;margin:4px 0 10px;min-height:24px}
 .songnow b{font-size:26px}
 .songnow small{font-weight:600;color:var(--muted)}
-.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bars{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.beats{display:flex;width:100%;gap:2px;margin:2px 0}
+.beats s{flex:1;min-width:0;height:26px;display:flex;align-items:center;justify-content:center;border-radius:5px;background:var(--line);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.beats s.on{background:var(--accent);color:#fff}
+.barcell b:empty,.barcell small:empty{display:none}
 .barcell{display:flex;flex-direction:column;align-items:center;min-height:56px;padding:3px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);scroll-margin-bottom:200px}
 .barcell i{font-style:normal;font-size:10px;color:var(--muted)}
 .barcell b{font-size:17px;line-height:1.2}
