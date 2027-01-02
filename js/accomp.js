@@ -153,8 +153,26 @@ function openSong(li,si){
   show('song');
 }
 
-const barsHTML=()=>`<div class="bars">${sg.bars.map((_,i)=>
-  `<button type="button" class="barcell" data-bar="${i}"><i>${i+1}</i><span class="beats">${'<s></s>'.repeat(beatInfo(sg.song).n)}</span><b></b><small></small></button>`).join('')}</div>`;
+const barsHTML=()=>`<div class="track"><div class="bars">${sg.bars.map((_,i)=>
+  `<button type="button" class="barcell" data-bar="${i}"><i>${i+1}</i><span class="beats">${'<s></s>'.repeat(beatInfo(sg.song).n)}</span><b></b><small></small></button>`).join('')}</div></div>`;
+
+// Khi phát: ô nhịp chạy ngang, vạch phách đứng yên. pos = số ô đã trôi qua vạch
+const PLAYHEAD=.3;
+function moveStrip(pos){
+  const track=document.querySelector('.track.strip'),cell=track?.querySelector('.barcell');
+  if(!cell)return;
+  const bars=cell.parentElement,step=cell.offsetWidth+(parseFloat(getComputedStyle(bars).columnGap)||0);
+  // Máy bật "giảm chuyển động": nhảy từng ô thay vì trôi
+  const p=matchMedia('(prefers-reduced-motion: reduce)').matches?Math.floor(Math.max(0,pos)):Math.max(-1.5,pos);
+  bars.style.transform=`translate3d(${track.clientWidth*PLAYHEAD-p*step}px,0,0)`;
+}
+// Chấm xong: trở về dạng lưới để xem lại
+function showGrid(){
+  const track=document.querySelector('.track');
+  if(!track)return;
+  track.classList.remove('strip');
+  track.firstElementChild.style.transform='';
+}
 
 function renderSongReady(){
   const {song}=sg;
@@ -223,6 +241,7 @@ function startSong(demo=false){
   songTimer=setInterval(pump,100);
 
   $('#songBody').innerHTML=`<p class="songnow" id="songNow" aria-live="polite">Lấy giọng ${song.key}…</p>${barsHTML()}`;
+  document.querySelector('.track').classList.add('strip');
   if(demo){
     document.querySelectorAll('.barcell').forEach((el,i)=>fillBeats(el,bars[i]));
     $('#songPad').innerHTML=`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button>
@@ -252,8 +271,8 @@ function songTick(){
     sg.cursor=cur;
     now.textContent=`Ô nhịp ${cur+1}/${bars.length}`;
     document.querySelectorAll('.barcell').forEach((el,i)=>el.classList.toggle('now',i===cur));
-    document.querySelector('.barcell.now')?.scrollIntoView({block:'nearest'});
   }
+  moveStrip((t-start)/barDur);
   // Ô phách đang chạy
   const on=cur<0?null:document.querySelectorAll('.barcell')[cur]?.querySelectorAll('.beats s')
     [Math.floor((t-start-cur*barDur)/(beatInfo(sg.song).unit*beat))]||null;
@@ -302,6 +321,7 @@ function paintBar(i){
 function finishSong(){
   sg.playing=false;sg.done=true;
   clearInterval(songTimer);cancelAnimationFrame(songRaf);
+  showGrid();
   const n=sg.bars.length;
   const count=g=>sg.answers.filter(a=>a.grade===g).length;
   const ok=count('ok'),alt=count('alt'),acc=Math.round((ok+alt*ALT_POINT)/n*100);

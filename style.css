@@ -74,7 +74,7 @@
 
 html, body {
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -1728,3 +1728,14 @@ h1 {
 .pad .nb{min-height:56px;touch-action:manipulation;user-select:none;transition:none}
 #songStop{padding:8px}
 #songDemo{width:100%;margin-top:8px}
+
+/* Dải ngang khi đang phát */
+.track.strip{position:relative;overflow:hidden;overflow:clip;padding:4px 0}
+.track.strip::after{content:'';position:absolute;top:0;bottom:0;left:30%;width:3px;margin-left:-1px;border-radius:3px;background:var(--accent);pointer-events:none}
+.track.strip .bars{display:flex;will-change:transform}
+.track.strip .barcell{flex:0 0 40%;min-height:76px;justify-content:center}
+@media (min-width:700px){
+  .bars{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .track.strip .barcell{flex-basis:19%}
+  #songPad .pad{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+}
