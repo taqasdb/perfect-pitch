@@ -1,6 +1,6 @@
 # 🎵 Perfect Pitch Trainer
 
-**Phiên bản: v4.2.0rc2** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
+**Phiên bản: v4.2.0rc4** (bản ứng viên, cần dùng thử trước khi phát hành chính thức)
 
 Ứng dụng web luyện cảm âm nhạc (**Ear Training / Pitch Trainer**) được xây dựng theo kiến trúc **Mobile-First**, tổng hợp âm thanh thời gian thực bằng **Web Audio API** (không phụ thuộc file âm thanh ngoài) và hỗ trợ hiệu chỉnh tần số tham chiếu linh hoạt theo chuẩn **12-TET**.
 
@@ -22,6 +22,16 @@ Cần làm trước khi phát hành v4.1.0:
 - [ ] Dùng thử để chỉnh độ khó các chặng và tốc độ giảm “Cặp hay nhầm”.
 - [ ] Nghe duyệt **giai điệu và hợp âm của 36 bài** bằng nút Nghe mẫu (nhập tay, chưa được người nghe kiểm tra; riêng trường độ 5 bài dân ca là bản dựng lại), nhất là hợp âm màu vàng.
 - [ ] Thử độ trễ chạm trên tai nghe Bluetooth.
+
+### Thay đổi trong v4.2.0rc4
+
+* Đầu trang khi đang phát: **Tạm dừng/Tiếp tục**, **Dừng**, **Cài đặt**; bỏ hàng điều khiển cũ. Phím Space tạm dừng hoặc chơi tiếp.
+* Cài đặt trong bài (mở thì bài tự tạm dừng): nhập số BPM 40–200, nút ±1, mức 60/80/100, gõ nhịp, thế bấm, kiểu phát hợp âm.
+* Tốc độ hiện cạnh tên giọng (♩).
+
+### Thay đổi trong v4.2.0rc3
+
+* Sửa lỗi tên hợp âm trong ô nhịp đè lên nút ở cuối màn hình; màn ngang xếp hai nút cùng hàng.
 
 ### Thay đổi trong v4.2.0rc2
 
