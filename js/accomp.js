@@ -136,7 +136,15 @@ function playChordNow(name,dur){
   chordVoices=chordMidis(name).map(m=>voice(m,S.instr,t+.01,dur,.55));
 }
 
+// Giao diện đang phát: khối gọn ở giữa màn hình, nút Dừng trên đầu trang
+function setPlaying(on){
+  $('#song').classList.toggle('playing',on);
+  $('#songStop').hidden=!on;
+  $('#songStop').setAttribute('aria-label','Dừng');$('#songBack').setAttribute('aria-label','Danh sách');
+}
+
 function stopSong(){
+  setPlaying(false);
   clearInterval(songTimer);
   cancelAnimationFrame(songRaf);
   stopCur();orbOff();
@@ -225,7 +233,7 @@ function startSong(demo=false){
   });
   events.sort((a,b)=>a.at-b.at);
 
-  Object.assign(sg,{playing:true,done:false,demo,beat,barDur,start,countAt,answers:bars.map(()=>null),closed:0,cursor:-1});
+  Object.assign(sg,{playing:true,done:false,demo,beat,barDur,start,countAt,answers:bars.map(()=>null),closed:0,cursor:-1,pickedBar:null});
   chordMidis(song.key).forEach(m=>voice(m,S.instr,t0,1.3,.55));
   // Xếp lịch cuốn chiếu để không tạo hàng trăm nguồn âm cùng lúc
   let next=0;
@@ -242,13 +250,12 @@ function startSong(demo=false){
 
   $('#songBody').innerHTML=`<p class="songnow" id="songNow" aria-live="polite">Lấy giọng ${song.key}…</p>${barsHTML()}`;
   document.querySelector('.track').classList.add('strip');
+  setPlaying(true);
   if(demo){
     document.querySelectorAll('.barcell').forEach((el,i)=>fillBeats(el,bars[i]));
-    $('#songPad').innerHTML=`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button>
-      <button type="button" class="secondary" id="songStop">Dừng</button></div>`;
+    $('#songPad').innerHTML=`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button></div>`;
   }else $('#songPad').innerHTML=`<div class="pad">${song.chords.map(c=>
-    `<button type="button" class="nb" data-chord="${c}">${c}</button>`).join('')}</div>
-    <button type="button" class="secondary" id="songStop">Dừng</button>`;
+    `<button type="button" class="nb" data-chord="${c}">${c}</button>`).join('')}</div>`;
   songRaf=requestAnimationFrame(songTick);
 }
 
@@ -273,6 +280,12 @@ function songTick(){
     document.querySelectorAll('.barcell').forEach((el,i)=>el.classList.toggle('now',i===cur));
   }
   moveStrip((t-start)/barDur);
+  // Ô sẽ nhận cú bấm, nếu khác ô đang phát
+  const aim=sg.demo?-1:tapTarget(t);
+  document.querySelectorAll('.barcell').forEach((el,i)=>el.classList.toggle('target',i===aim&&i!==cur&&!sg.answers[i]));
+  if(sg.pickedBar!=null&&cur>sg.pickedBar){
+    document.querySelector('.pad .nb.picked')?.classList.remove('picked');sg.pickedBar=null;
+  }
   // Ô phách đang chạy
   const on=cur<0?null:document.querySelectorAll('.barcell')[cur]?.querySelectorAll('.beats s')
     [Math.floor((t-start-cur*barDur)/(beatInfo(sg.song).unit*beat))]||null;
@@ -305,6 +318,9 @@ function tapChord(name){
   if(i<0||sg.answers[i])return;
   sg.answers[i]={pick:name,grade:gradeChord(sg.bars[i],name)};
   paintBar(i);
+  // Phím vừa bấm sáng đến hết ô nhịp
+  document.querySelectorAll('.pad .nb').forEach(k=>k.classList.toggle('picked',k.dataset.chord===name));
+  sg.pickedBar=i;
   playChordNow(name,Math.max(.4,sg.start+(i+1)*sg.barDur-t));
 }
 
@@ -321,6 +337,7 @@ function paintBar(i){
 function finishSong(){
   sg.playing=false;sg.done=true;
   clearInterval(songTimer);cancelAnimationFrame(songRaf);
+  setPlaying(false);
   showGrid();
   const n=sg.bars.length;
   const count=g=>sg.answers.filter(a=>a.grade===g).length;
