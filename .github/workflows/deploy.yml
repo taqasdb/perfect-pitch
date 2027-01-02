@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, v4.1.0]
   workflow_dispatch:
 
 permissions:
@@ -21,15 +21,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Dù push nhánh nào cũng dựng lại cả hai: main ở gốc, dev ở /dev/
+      # Dựng main ở gốc và bản đang kiểm thử ở /dev/
       - uses: actions/checkout@v7
         with:
           ref: main
           path: main
       - uses: actions/checkout@v7
         with:
-          ref: dev
-          path: dev
+          ref: v4.1.0
+          path: candidate
 
       - name: Gom file của trang web
         run: |
@@ -39,12 +39,12 @@ jobs:
             (cd "$1" && cp -r index.html style.css sw.js manifest.webmanifest icons js "$GITHUB_WORKSPACE/$2/")
           }
           build main _site
-          if build dev _site/dev; then
+          if build candidate _site/dev; then
             # Tách dữ liệu và cache của bản thử khỏi bản chính (chung một tên miền)
             sed -i "s/'ppt\([-_]\)/'pptdev\1/g" _site/dev/sw.js _site/dev/js/*.js
           else
-            echo "::warning::Nhánh dev lỗi, chỉ deploy main"
-            rm -rf _site/dev
+            echo "::error::Không thể dựng bản kiểm thử v4.1.0"
+            exit 1
           fi
 
       - uses: actions/configure-pages@v6
