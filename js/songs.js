@@ -1,6 +1,10 @@
 /* Đệm hát: dữ liệu bài hát (giai điệu thuộc phạm vi công cộng / dân gian)
    m: giai điệu một ô nhịp, "nốt:số phách" (R = nghỉ) · c: hợp âm chuẩn · y: hợp âm thay thế được tính điểm */
-const B=(m,c,y='')=>({m,c,y:y?y.split(' '):[]});
+// c có thể ghi theo phách: 'Dm:2 E7:2' (trường độ tính bằng nốt đen); hợp âm đầu là đáp án của ô
+const B=(m,c,y='')=>{
+  const t=c.includes(':')?c.split(' ').map(x=>{const[n,l]=x.split(':');return[n,+l]}):null;
+  return{m,c:t?t[0][0]:c,t,y:y?y.split(' '):[]};
+};
 const EASY_CHORDS=['C','Dm','Em','F','G','Am'];
 
 const SONGS=[

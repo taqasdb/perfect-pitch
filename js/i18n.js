@@ -195,6 +195,12 @@ Gộp|Combined
 Nhập bài của bạn (MusicXML). Bài chỉ lưu trên máy này.|Import your own song (MusicXML). It is stored only on this device.
 Của tôi|My songs
 Thánh ca|Hymns
+Đang chờ kiểm duyệt|Under review
+Đức Mẹ|Marian
+Nhập Lễ|Entrance
+Dâng Lễ|Offertory
+Kết Lễ|Recessional
+Tận Hiến|Consecration
 Riêng|Only
 Trưởng & Thứ Cơ Bản|Basic major & minor
 Trưởng & Thứ|Major & minor

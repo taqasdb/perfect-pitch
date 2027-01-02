@@ -74,7 +74,7 @@
 
 html, body {
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -1709,7 +1709,11 @@ h1 {
 .songnow{text-align:center;font-weight:800;margin:4px 0 10px;min-height:24px}
 .songnow b{font-size:26px}
 .songnow small{font-weight:600;color:var(--muted)}
-.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bars{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.beats{display:flex;width:100%;gap:2px;margin:2px 0}
+.beats s{flex:1;min-width:0;height:26px;display:flex;align-items:center;justify-content:center;border-radius:5px;background:var(--line);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.beats s.on{background:var(--accent);color:#fff}
+.barcell b:empty,.barcell small:empty{display:none}
 .barcell{display:flex;flex-direction:column;align-items:center;min-height:56px;padding:3px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);scroll-margin-bottom:200px}
 .barcell i{font-style:normal;font-size:10px;color:var(--muted)}
 .barcell b{font-size:17px;line-height:1.2}
@@ -1724,3 +1728,64 @@ h1 {
 .pad .nb{min-height:56px;touch-action:manipulation;user-select:none;transition:none}
 #songStop{padding:8px}
 #songDemo{width:100%;margin-top:8px}
+
+/* Dải ngang khi đang phát */
+.track.strip{position:relative;overflow:hidden;overflow:clip;padding:4px 0}
+.track.strip::after{content:'';position:absolute;top:0;bottom:0;left:30%;width:3px;margin-left:-1px;border-radius:3px;background:var(--accent);pointer-events:none}
+.track.strip .bars{display:flex;will-change:transform}
+.track.strip .barcell{flex:0 0 40%;min-height:76px;justify-content:center}
+@media (min-width:700px){
+  .bars{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .track.strip .barcell{flex-basis:19%}
+  #songPad .pad{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+}
+
+/* ---------- Màn phát bài ---------- */
+.stopbtn{margin-left:auto;margin-right:8px;flex:none;padding:8px 14px;border:1.5px solid var(--bad);border-radius:14px;background:transparent;color:var(--bad);font:inherit;font-weight:700;cursor:pointer}
+.stopbtn::before{content:'■ '}
+.stopbtn[hidden]{display:none}
+@media (min-width:700px){#song{max-width:1100px;width:100%}}
+
+#song.playing{justify-content:center;min-height:100vh;min-height:100dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#song.playing #songPad{position:static;margin-top:4px;background:transparent}
+.playing .songnow{margin:0 0 8px}
+
+.track.strip .barcell{min-height:112px}
+.track.strip .barcell i{font-size:14px;font-weight:700}
+.track.strip .beats s{height:44px;font-size:14px}
+
+/* Vạch phát: màu chữ, có mũi tam giác, khác hẳn viền ô */
+.track.strip{padding:12px 0 6px}
+.track.strip::after{background:var(--ink);width:4px;margin-left:-2px;box-shadow:0 0 0 1px var(--bg1)}
+.track.strip::before{content:'';position:absolute;z-index:2;top:0;left:30%;margin-left:-9px;border:9px solid transparent;border-top:12px solid var(--ink);border-bottom:0}
+
+/* Trạng thái ô: đang phát, đang nhận bấm, đã chấm */
+.barcell.now{background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.barcell.target{border:2px dashed var(--ink)}
+.barcell.ok i::after{content:' ✓'}
+.barcell.alt i::after{content:' ≈'}
+.barcell.no i::after{content:' ✗'}
+
+#songPad .pad .nb{min-height:64px;width:100%}
+#songPad .pad .nb.picked{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (hover:none){#songPad .pad .nb:not(.picked):hover{border-color:var(--line);transform:none}}
+
+/* Điện thoại xoay ngang */
+@media (orientation:landscape) and (max-height:520px){
+  #song.playing{gap:4px;padding-top:6px}
+  .playing .qtitle{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .playing .qhead button{padding:6px 12px}
+  .playing .songnow{margin:0;min-height:0}
+  .playing .track.strip .barcell{min-height:80px}
+  .playing .track.strip .beats s{height:34px}
+  .playing #songPad .pad{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+  .playing #songPad .pad .nb{min-height:52px}
+}
+
+/* Điện thoại dọc khi đang phát: nút chỉ còn biểu tượng để tên bài đủ chỗ */
+@media (max-width:499px){
+  .playing .stopbtn,.playing #songBack{flex:none;width:44px;height:44px;padding:0;font-size:0}
+  .playing .stopbtn::before{content:'■';font-size:16px}
+  .playing #songBack::before{content:'←';font-size:20px}
+  .playing .qtitle{flex:1;min-width:0}
+}
