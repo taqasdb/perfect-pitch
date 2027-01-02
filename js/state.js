@@ -29,6 +29,7 @@ const S={
   songBpm:80,
   melodyInstr:'voice',
   songClick:true,
+  hand:'',
   pitchReset:false,
   shuffle:false,
   randomInstr:false,

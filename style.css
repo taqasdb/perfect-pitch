@@ -1836,25 +1836,65 @@ h1 {
 /* ---------- Ô nhập tốc độ ---------- */
 .bpmrow{max-width:320px;margin-top:8px}
 
-/* ---------- Bảng hợp âm cố định theo cột ---------- */
-#songPad .pad{display:flex;flex-direction:column;gap:6px}
-.padrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.padcell,.padrest{display:flex;flex-wrap:wrap;gap:4px}
-.padcell{padding:3px;border-radius:16px;background:var(--line)}
-.padrest{justify-content:center;padding-top:6px;border-top:1px solid var(--line)}
-#songPad .pad .padcell .nb{flex:1 1 52px;width:auto;padding:4px 2px}
-#songPad .pad .padrest .nb{flex:0 1 84px;width:auto;padding:4px 2px}
+/* ---------- Đệm hát: bảng 7 bậc, thanh điều khiển, thế bấm ---------- */
+@media (prefers-color-scheme:light){:root{--muted:#5f5779}}
+body:has(#song.playing:not([hidden])){background:var(--bg1)}
+#songPad .pad{display:flex;flex-direction:column;gap:10px}
+.block+.block{border-top:3px solid var(--accent);padding-top:10px}
+.degrees{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.degree{display:flex;flex-direction:column;gap:5px}
+.padrest{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+#songPad .pad .nb{min-height:48px;width:100%;padding:2px 0;font-size:clamp(12px,3.6vw,19px);border-radius:12px;border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 #songPad .pad .nb::before{content:none}
-@media (max-width:499px){
-  #songPad .pad .nb{min-height:48px;font-size:18px}
-  .padrow{gap:6px}
-}
+.playbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+.playbar .ghost{padding:6px 12px;min-width:40px}
+#hands{display:flex;justify-content:center;gap:20px}
+#hands:empty{display:none}
+.hand{margin:0;text-align:center;font-weight:800}
+.hand svg{display:block;margin:auto;max-width:44vw}
+.hand path{stroke:var(--muted);stroke-width:1;fill:none}
+.hand path.nut{stroke-width:4;stroke:var(--ink)}
+.hand circle,.hand .hit{fill:var(--accent)}
+.hand text{font-size:9px;fill:var(--ink);text-anchor:middle}
+.hand .wk{fill:#fff;stroke:#555;stroke-width:.6}
+.hand .hit{stroke:#555;stroke-width:.6}
+.hand .bk{fill:#222}
+.barcell i{font-size:13px}
+.barcell.ok i::after{color:var(--good);font-size:17px}
+.barcell.alt i::after{color:#d99a00;font-size:17px}
+.barcell.no i::after{content:' ×';color:var(--bad);font-size:20px}
+.barcell small{font-size:14px;font-weight:700}
 @media (hover:hover) and (pointer:fine){
-  #songPad .pad .nb::after{content:attr(data-key);position:absolute;top:3px;left:7px;font-size:11px;font-weight:600;opacity:.6}
+  #songPad .pad .nb::after{content:attr(data-key);position:absolute;top:2px;left:6px;font-size:10px;opacity:.6}
+}
+@media (min-width:1024px){
+  #song{max-width:min(1400px,96vw)}
+  .track.strip .barcell{flex-basis:12.5%}
 }
 @media (orientation:landscape) and (max-height:520px){
   #songPad .pad{gap:4px}
-  #songPad .pad .nb,.playing #songPad .pad .nb{min-height:40px;font-size:17px}
-  .playing .track.strip .barcell{min-height:64px}
-  .playing .track.strip .beats s{height:26px}
+  .block+.block{padding-top:4px}
+  #songPad .pad .nb{min-height:32px;font-size:14px}
+  .playing #songPad .pad .nb{min-height:32px}
+  .playing .track.strip .barcell{min-height:58px}
+  .playing .track.strip .beats s{height:22px}
+  .hand svg{height:64px}
+}
+#songPad .pad .degree .nb:not(:first-child){min-height:36px}
+@media (min-width:1024px) and (max-height:820px){
+  #song.playing{gap:4px;padding-top:10px}
+  #songPad .pad{gap:6px}
+  #songPad .pad .nb{min-height:40px}
+  #songPad .pad .degree .nb:not(:first-child){min-height:30px}
+  .playing .track.strip .barcell{min-height:84px}
+  .playing .track.strip .beats s{height:30px}
+  .hand svg{height:70px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #songPad .pad{flex-direction:row;gap:8px}
+  .block{flex:1;min-width:0}
+  .block+.block{border-top:0;border-left:3px solid var(--accent);padding:0 0 0 8px}
+  .degrees,.padrest{gap:3px}
+  #songPad .pad .degree .nb:not(:first-child){min-height:28px}
+  #songPad .pad .nb{font-size:13px}
 }
