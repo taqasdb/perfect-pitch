@@ -6,14 +6,19 @@ const EARLY=0.15;   // ô hiện tại đã chọn: chạm sớm chừng này t�
 const PASS=80;
 const ALT_POINT=0.8;  // hợp âm thay thế được 0,8 điểm, đúng bản chuẩn được 1
 
+const CATS=['Đức Mẹ','Nhập Lễ','Dâng Lễ','Kết Lễ','Tận Hiến'];  // thứ tự mục trong Thánh ca
+// Dân ca đang chờ kiểm duyệt trường độ, cường độ, sắc thái: chỉ hiện ở /dev/ hoặc khi thêm ?duyet
+const REVIEW=/\/dev\//.test(location.pathname)||/[?&]duyet\b/.test(location.search);
+const FOLK=3;
 MODES.accomp={
   name:'Đệm hát',
   tip:'Chọn bài và tốc độ. Nghe giai điệu rồi chạm hợp âm cho từng ô nhịp. Bài chỉ phát một lượt, chấm ngay.',
   hint:'',
   levels:['Dễ','Vừa','Khó','Dân ca Việt Nam','Thánh ca'].map((name,level)=>{
-    const songs=SONGS.filter(s=>s.level===level);
-    return{id:['easy','medium','hard','folk','hymn'][level],name,locked:false,scaleText:songs.map(s=>s.title).join(' · '),
-      stages:songs.map(s=>({id:`accomp:song:${s.id}`,song:s,size:1,group:'Bài hát',chip:s.title,title:s.title}))};
+    const hidden=level===FOLK&&!REVIEW;
+    const songs=(hidden?[]:SONGS.filter(s=>s.level===level)).sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat));
+    return{id:['easy','medium','hard','folk','hymn'][level],name,locked:false,scaleText:hidden?'Đang chờ kiểm duyệt':songs.map(s=>s.title).join(' · '),
+      stages:songs.map(s=>({id:`accomp:song:${s.id}`,song:s,size:1,group:s.cat||'Bài hát',chip:s.title,title:s.title}))};
   })
 };
 

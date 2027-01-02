@@ -1,5 +1,5 @@
 // Đổi số phiên bản khi thêm, bớt hoặc đổi tên file trong ASSETS
-const CACHE = 'ppt-v4.1.0rc5';
+const CACHE = 'ppt-v4.1.0rc7';
 const ASSETS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   
