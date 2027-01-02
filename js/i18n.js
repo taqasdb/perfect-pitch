@@ -137,6 +137,16 @@ Thấp nhất|Lowest
 Cao nhất|Highest
 3 quãng 8|3 octaves
 Quãng tám|Octave
+Nhập tốc độ BPM|Tempo in BPM
+Giảm 1 BPM|Down 1 BPM
+Giảm 5 BPM|Down 5 BPM
+Tăng 5 BPM|Up 5 BPM
+Thế bấm|Chord shape
+Đã tạm dừng ở ô|Paused at bar
+Vào lại|Resuming
+Đang phát|Playing
+Kế tiếp|Next
+Tăng 1 BPM|Up 1 BPM
 Cố định (4)|Fixed (4)
 Ngẫu nhiên trong phạm vi|Random within range
 Kiểu phát Hợp âm|Chord playback
@@ -195,6 +205,19 @@ Gộp|Combined
 Nhập bài của bạn (MusicXML). Bài chỉ lưu trên máy này.|Import your own song (MusicXML). It is stored only on this device.
 Của tôi|My songs
 Thánh ca|Hymns
+Đóng|Close
+Bài đang tạm dừng. Đóng bảng rồi bấm ▶ để chơi tiếp.|Paused. Close this panel, then press ▶ to continue.
+Chế độ chọn hợp âm|Chord input mode
+Nghe rồi chọn|Listen, then pick
+Đón nhịp|Anticipate the beat
+Kiểu phát hợp âm|Chord sound
+Cùng lúc|Block
+Rải|Arpeggio
+Hợp âm chờ|Queued chord
+Hợp âm đang chọn|Selected chord
+Chưa chọn hợp âm|No chord selected
+Thế bấm đang tắt|Diagrams off
+Đang phát|Now playing
 Đang chờ kiểm duyệt|Under review
 Đức Mẹ|Marian
 Nhập Lễ|Entrance

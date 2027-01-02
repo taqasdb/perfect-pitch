@@ -1789,3 +1789,240 @@ h1 {
   .playing #songBack::before{content:'←';font-size:20px}
   .playing .qtitle{flex:1;min-width:0}
 }
+
+/* ---------- PC: tận dụng màn hình rộng ---------- */
+@media (min-width:1024px){
+  :root{--max-w:min(1400px,94vw)}
+  #start,#result{justify-content:center}
+  #start .top{margin-bottom:28px}
+  #start h1{font-size:46px}
+  #start .sub{font-size:18px}
+  #start .picks{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  #start .pick{flex-direction:column;justify-content:center;text-align:center;min-height:min(46vh,420px)}
+  #start .pick-txt{flex:none}
+  #start .pick-ico{font-size:72px}
+  #start .pick-txt b{font-size:28px}
+  #start .pick-txt small{font-size:16px}
+  #start .pick-resume{flex-direction:row;justify-content:flex-start;text-align:left;min-height:0}
+  #start .pick-resume .pick-ico{font-size:30px}
+  #start .pick-resume .pick-txt b{font-size:20px}
+  #start .extra{margin-top:24px}
+  #start .extra .ghost{padding:16px 40px;font-size:17px}
+
+  #home{grid-template-columns:360px minmax(0,1fr)}
+
+  #quiz{max-width:960px;justify-content:center;gap:0}
+  #quiz .stage{flex:0 0 auto;padding:24px 0}
+  #quiz .orb{width:220px;height:220px}
+  #quiz .nb{min-height:110px;font-size:32px}
+  #quiz .nb.txt-sm{font-size:20px}
+  #quiz.twostep .orb{width:130px;height:130px}
+  #quiz.twostep .stage{padding:8px 0}
+  #quiz.twostep .nb{min-height:60px;font-size:20px}
+  #result{max-width:960px}
+
+  #song:not(.playing){justify-content:center}
+}
+@media (min-width:1440px){
+  #home #levels{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:1024px) and (max-height:760px){
+  #quiz .stage{padding:8px 0;gap:10px}
+  #quiz .orb{width:140px;height:140px}
+  #quiz .nb{min-height:72px;font-size:26px}
+  #start .pick{min-height:240px}
+}
+
+/* ---------- Ô nhập tốc độ ---------- */
+.bpmrow{max-width:320px;margin-top:8px}
+
+/* ---------- Đệm hát: bảng 7 bậc, thanh điều khiển, thế bấm ---------- */
+@media (prefers-color-scheme:light){:root{--muted:#5f5779}}
+body:has(#song.playing:not([hidden])){background:var(--bg1)}
+#songPad .pad{display:flex;flex-direction:column;gap:10px}
+.block+.block{border-top:3px solid var(--accent);padding-top:10px}
+.degrees{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.degree{display:flex;flex-direction:column;gap:5px}
+.padrest{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+#songPad .pad .nb{min-height:48px;width:100%;padding:2px 0;font-size:clamp(12px,3.6vw,19px);border-radius:12px;border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+#songPad .pad .nb::before{content:none}
+.playbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+.playbar .ghost{padding:6px 12px;min-width:40px}
+#hands{display:flex;justify-content:center;gap:20px}
+#hands:empty{display:none}
+.hand{margin:0;text-align:center;font-weight:800}
+.hand svg{display:block;margin:auto;max-width:44vw}
+.hand path{stroke:var(--muted);stroke-width:1;fill:none}
+.hand path.nut{stroke-width:4;stroke:var(--ink)}
+.hand circle,.hand .hit{fill:var(--accent)}
+.hand text{font-size:9px;fill:var(--ink);text-anchor:middle}
+.hand .wk{fill:#fff;stroke:#555;stroke-width:.6}
+.hand .hit{stroke:#555;stroke-width:.6}
+.hand .bk{fill:#222}
+.barcell i{font-size:13px}
+.barcell.ok i::after{color:var(--good);font-size:17px}
+.barcell.alt i::after{color:#d99a00;font-size:17px}
+.barcell.no i::after{content:' ×';color:var(--bad);font-size:20px}
+.barcell small{font-size:14px;font-weight:700}
+@media (hover:hover) and (pointer:fine){
+  #songPad .pad .nb::after{content:attr(data-key);position:absolute;top:2px;left:6px;font-size:10px;opacity:.6}
+}
+@media (min-width:1024px){
+  #song{max-width:min(1400px,96vw)}
+  .track.strip .barcell{flex-basis:12.5%}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #songPad .pad{gap:4px}
+  .block+.block{padding-top:4px}
+  #songPad .pad .nb{min-height:32px;font-size:14px}
+  .playing #songPad .pad .nb{min-height:32px}
+  .playing .track.strip .barcell{min-height:58px}
+  .playing .track.strip .beats s{height:22px}
+  .hand svg{height:64px}
+}
+#songPad .pad .degree .nb:not(:first-child){min-height:36px}
+@media (min-width:1024px) and (max-height:820px){
+  #song.playing{gap:4px;padding-top:10px}
+  #songPad .pad{gap:6px}
+  #songPad .pad .nb{min-height:40px}
+  #songPad .pad .degree .nb:not(:first-child){min-height:30px}
+  .playing .track.strip .barcell{min-height:84px}
+  .playing .track.strip .beats s{height:30px}
+  .hand svg{height:70px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #songPad .pad{flex-direction:row;gap:8px}
+  .block{flex:1;min-width:0}
+  .block+.block{border-top:0;border-left:3px solid var(--accent);padding:0 0 0 8px}
+  .degrees,.padrest{gap:3px}
+  #songPad .pad .degree .nb:not(:first-child){min-height:28px}
+  #songPad .pad .nb{font-size:13px}
+}
+
+/* ---------- Khung chờ hợp âm + thế bấm ---------- */
+.chordzone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch;margin:8px auto;width:100%;max-width:520px}
+.queue,#hands{display:flex;align-items:center;justify-content:center;min-height:124px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
+.queue{flex-direction:column;border-style:dashed;border-color:var(--accent)}
+.queue small{color:var(--muted);font-weight:700}
+.queue b{font-size:42px;line-height:1.2}
+#hands:empty{display:flex}
+#hands{gap:10px}
+#hands .hand svg{height:96px;max-width:100%}
+#hands .hand:nth-child(2){opacity:.55}
+.hand text.fret,.hand text.str{font-size:8px;fill:var(--muted);font-weight:700}
+
+/* ---------- Ô nhịp: nhãn hợp âm đúng vị trí, 6/8 là hai phách kép ---------- */
+.beats{position:relative}
+.beats em{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:3px;border-left:2px solid var(--accent);font-style:normal;font-weight:800;font-size:12px;white-space:nowrap;pointer-events:none;z-index:1}
+.beats.compound{gap:6px}
+.beats.compound s{align-items:flex-end;gap:2px;padding:3px}
+.beats.compound u{flex:1;height:6px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent);text-decoration:none}
+.beats.compound s.on{background:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.beats.compound u.on{background:var(--accent);height:10px}
+@media (orientation:landscape) and (max-height:520px){
+  .chordzone{margin:2px auto;gap:6px}
+  .queue,#hands{min-height:64px;border-radius:10px}
+  .queue b{font-size:24px;line-height:1.1}
+  #hands .hand svg{height:56px}
+  #hands .hand figcaption{display:none}
+}
+
+/* Màn ngang thấp: thanh điều khiển và khung chờ chung một hàng để bảng hợp âm không bị khuất */
+@media (orientation:landscape) and (max-height:520px){
+  .playing #songPad{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .playing #songPad .playbar{flex:1;min-width:0;gap:4px}
+  .playing #songPad .playbar .ghost{padding:4px 8px;font-size:13px}
+  .playing .chordzone{width:250px;margin:0}
+  .playing #songPad .pad,.playing #songPad .actions{width:100%}
+  .playing .queue,.playing #hands{min-height:60px}
+  .playing #hands .note{margin:0;font-size:11px;text-align:center}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .playing .qhead button,.playing .stopbtn{padding:4px 10px}
+  .playing .songnow{font-size:14px;margin:0}
+  .playing .track.strip{padding:10px 0 2px}
+  .playing .track.strip .barcell{min-height:52px;padding-top:2px;padding-bottom:2px;display:grid;grid-template-columns:1fr auto auto;column-gap:6px;align-content:center;align-items:center}
+  .playing .track.strip .barcell i,.playing .track.strip .barcell .beats{grid-column:1/-1;margin:0;justify-self:stretch;text-align:center;line-height:1.2}
+  .playing .track.strip .barcell b{grid-column:1/3;font-size:15px;line-height:1.1}
+  .playing .track.strip .barcell small{grid-column:3;font-size:11px}
+  .playing #songPad .pad .nb{min-height:30px}
+  .playing #songPad .pad .degree .nb:not(:first-child){min-height:24px}
+  .playing .queue,.playing #hands{min-height:52px}
+  .playing .queue small{font-size:11px}
+  .playing .queue b{font-size:20px}
+  .playing #hands .hand svg{height:50px}
+}
+
+/* Bảng dưới cùng luôn nằm trên ô nhịp; nhãn hợp âm chỉ xếp lớp bên trong ô */
+.beats{isolation:isolate}
+#songPad{z-index:5}
+/* Màn ngang thấp: hai nút sau khi chấm nằm cùng hàng để còn chỗ xem kết quả */
+@media (orientation:landscape) and (max-height:520px){
+  #song:not(.playing) #songPad .actions{display:flex;flex-direction:row;gap:8px}
+  #song:not(.playing) #songPad .actions button{flex:1;margin:0;padding-top:10px;padding-bottom:10px}
+}
+
+/* ---------- Nút trên đầu trang và bảng Cài đặt ---------- */
+.icobtn,#song.playing .stopbtn{flex:none;width:44px;height:44px;padding:0;margin:0 8px 0 0;border-radius:14px;font-family:inherit;line-height:1;cursor:pointer}
+.icobtn{border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:20px}
+.icobtn[hidden]{display:none}
+#songPause{margin-left:auto}
+#song.playing .stopbtn{font-size:0}
+#song.playing .stopbtn::before{content:'■';font-size:16px}
+#song.playing #songBack{margin-left:8px}
+#songSheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,6,28,.5)}
+#songSheet[hidden]{display:none}
+.sheetbox{width:100%;max-width:520px;max-height:90dvh;overflow:auto;padding:14px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--bg1);color:var(--ink);text-align:center}
+.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.sheetbox .bpmrow{margin:0 auto 8px}
+.sheetbox .seg{justify-content:center}
+.chordzone.nohand{grid-template-columns:1fr}
+.chordzone.nohand #hands{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  .icobtn,#song.playing .stopbtn{width:38px;height:38px}
+  .sheetbox{max-width:640px;max-height:100dvh}
+  .playing #songPad .chordzone{width:min(420px,100%);margin:0 auto}
+}
+/* Điện thoại dọc màn thấp: thu gọn để thấy đủ bảng hợp âm */
+@media (orientation:portrait) and (max-height:700px){
+  #song.playing{gap:4px;padding-top:8px}
+  .playing .track.strip .barcell{min-height:80px}
+  .playing .track.strip .beats s{height:30px}
+  .playing .queue,.playing #hands{min-height:88px}
+  .playing .queue b{font-size:30px}
+  .playing #hands .hand svg{height:64px}
+  .playing .chordzone{margin:2px auto}
+  .playing #songPad .pad{gap:6px}
+  .playing #songPad .pad .nb{min-height:40px}
+  .playing #songPad .pad .degree .nb:not(:first-child){min-height:30px}
+}
+/* Điện thoại dọc: tên bài một hàng riêng, các nút ở hàng dưới */
+@media (max-width:499px){
+  .playing .qhead{flex-wrap:wrap;row-gap:6px;justify-content:flex-start}
+  .playing .qhead .qtitle{flex:0 0 100%;text-align:center}
+  .playing #songPause{margin-left:0}
+  .playing #songBack{margin-left:auto}
+}
+
+/* ---------- Tai thỏ khi xoay ngang: chừa hai bên cho camera và góc bo ---------- */
+:root{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+@media (orientation:landscape) and (max-height:520px){
+  .screen.screen{padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar))}
+  #songSheet{padding-left:var(--sal);padding-right:var(--sar)}
+}
+
+/* ---------- Điện thoại dọc khi đang phát: nút ở góc trên phải, tên bài bên dưới ---------- */
+@media (orientation:portrait) and (max-width:499px){
+  #song.playing{justify-content:flex-start;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+  .playing .qhead{justify-content:flex-end;margin-bottom:auto}
+  .playing .qhead .qtitle{order:1}
+  .playing #songPause{margin-left:auto}
+  .playing #songBack{margin-left:8px}
+  #song.playing #songPad{margin-bottom:auto}
+}
+
+/* Màn rộng (PC, tablet): bảng Cài đặt nằm giữa màn hình */
+@media (min-width:700px) and (min-height:521px){
+  #songSheet{align-items:center;padding:24px}
+  .sheetbox{border-radius:22px;max-height:calc(100dvh - 48px);box-shadow:0 18px 50px rgba(10,6,28,.35)}
+}

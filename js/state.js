@@ -29,6 +29,9 @@ const S={
   songBpm:80,
   melodyInstr:'voice',
   songClick:true,
+  hand:'',
+  songPick:'listen',   // listen: Nghe rồi chọn · beat: Đón nhịp
+  beatStyle:'harm',    // Đón nhịp: harm (cùng lúc) · arp (rải) · mute (tắt)
   pitchReset:false,
   shuffle:false,
   randomInstr:false,

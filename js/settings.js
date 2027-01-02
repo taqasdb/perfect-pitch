@@ -13,7 +13,7 @@ function quickHTML(){
 
   const inst=Object.entries(INSTR).map(([k,v])=>`<button type="button" data-inst="${k}" class="${S.instr===k?'act':''}">${escapeHtml(v.name)}</button>`).join('');
   const pcOpts=SHARP.map((s,i)=>`<option value="${i}" ${i===refPc?'selected':''}>${s}</option>`).join('');
-  const octOpts=[2,3,4,5,6].map(o=>`<option value="${o}" ${o===refOct?'selected':''}>Quãng ${o}</option>`).join('');
+  const octOpts=[2,3,4,5,6].map(o=>`<option value="${o}" ${o===refOct?'selected':''}>Quãng tám ${o}</option>`).join('');
 
   return `<h3 class="qh">Nhạc cụ</h3><div class="seg wrap">${inst}</div>
     <h3 class="qh">Nốt & tần số tham chiếu (${refName})</h3>
