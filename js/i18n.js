@@ -139,6 +139,13 @@ Cao nhất|Highest
 Quãng tám|Octave
 Nhập tốc độ BPM|Tempo in BPM
 Giảm 1 BPM|Down 1 BPM
+Giảm 5 BPM|Down 5 BPM
+Tăng 5 BPM|Up 5 BPM
+Thế bấm|Chord shape
+Đã tạm dừng ở ô|Paused at bar
+Vào lại|Resuming
+Đang phát|Playing
+Kế tiếp|Next
 Tăng 1 BPM|Up 1 BPM
 Cố định (4)|Fixed (4)
 Ngẫu nhiên trong phạm vi|Random within range
