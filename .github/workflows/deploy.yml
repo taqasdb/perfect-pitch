@@ -21,7 +21,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Dù push nhánh nào cũng dựng lại cả hai: main ở gốc, dev ở /dev/
+      # Dựng main ở gốc và bản đang kiểm thử ở /dev/
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -43,8 +43,8 @@ jobs:
             # Tách dữ liệu và cache của bản thử khỏi bản chính (chung một tên miền)
             sed -i "s/'ppt\([-_]\)/'pptdev\1/g" _site/dev/sw.js _site/dev/js/*.js
           else
-            echo "::warning::Nhánh dev lỗi, chỉ deploy main"
-            rm -rf _site/dev
+            echo "::error::Không thể dựng bản kiểm thử trên nhánh dev"
+            exit 1
           fi
 
       - uses: actions/configure-pages@v6

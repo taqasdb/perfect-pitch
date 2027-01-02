@@ -35,6 +35,10 @@ Nhanh|Fast
 Vừa|Medium
 Khó|Hard
 Dễ|Easy
+Nghe mẫu phát cả bài kèm hợp âm chuẩn và hiện sẵn đáp án, không tính điểm.|Preview plays the whole song with the standard chords and shows the answers; it is not scored.
+Nghe mẫu|Preview
+Bắt đầu chơi|Start playing
+Dân ca Việt Nam|Vietnamese folk songs
 Bắt đầu|Start
 Dừng|Stop
 ← Danh sách|← List
@@ -190,6 +194,13 @@ Tổng hợp 13 quãng|All 13 intervals
 Gộp|Combined
 Nhập bài của bạn (MusicXML). Bài chỉ lưu trên máy này.|Import your own song (MusicXML). It is stored only on this device.
 Của tôi|My songs
+Thánh ca|Hymns
+Đang chờ kiểm duyệt|Under review
+Đức Mẹ|Marian
+Nhập Lễ|Entrance
+Dâng Lễ|Offertory
+Kết Lễ|Recessional
+Tận Hiến|Consecration
 Riêng|Only
 Trưởng & Thứ Cơ Bản|Basic major & minor
 Trưởng & Thứ|Major & minor

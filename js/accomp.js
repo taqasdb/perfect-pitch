@@ -6,14 +6,19 @@ const EARLY=0.15;   // ô hiện tại đã chọn: chạm sớm chừng này t�
 const PASS=80;
 const ALT_POINT=0.8;  // hợp âm thay thế được 0,8 điểm, đúng bản chuẩn được 1
 
+const CATS=['Đức Mẹ','Nhập Lễ','Dâng Lễ','Kết Lễ','Tận Hiến'];  // thứ tự mục trong Thánh ca
+// Dân ca đang chờ kiểm duyệt trường độ, cường độ, sắc thái: chỉ hiện ở /dev/ hoặc khi thêm ?duyet
+const REVIEW=/\/dev\//.test(location.pathname)||/[?&]duyet\b/.test(location.search);
+const FOLK=3;
 MODES.accomp={
   name:'Đệm hát',
   tip:'Chọn bài và tốc độ. Nghe giai điệu rồi chạm hợp âm cho từng ô nhịp. Bài chỉ phát một lượt, chấm ngay.',
   hint:'',
-  levels:['Dễ','Vừa','Khó'].map((name,level)=>{
-    const songs=SONGS.filter(s=>s.level===level);
-    return{id:['easy','medium','hard'][level],name,locked:false,scaleText:songs.map(s=>s.title).join(' · '),
-      stages:songs.map(s=>({id:`accomp:song:${s.id}`,song:s,size:1,group:'Bài hát',chip:s.title,title:s.title}))};
+  levels:['Dễ','Vừa','Khó','Dân ca Việt Nam','Thánh ca'].map((name,level)=>{
+    const hidden=level===FOLK&&!REVIEW;
+    const songs=(hidden?[]:SONGS.filter(s=>s.level===level)).sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat));
+    return{id:['easy','medium','hard','folk','hymn'][level],name,locked:false,scaleText:hidden?'Đang chờ kiểm duyệt':songs.map(s=>s.title).join(' · '),
+      stages:songs.map(s=>({id:`accomp:song:${s.id}`,song:s,size:1,group:s.cat||'Bài hát',chip:s.title,title:s.title}))};
   })
 };
 
@@ -49,9 +54,9 @@ function buildSong(song){
 
 /* ---------- Hợp âm ---------- */
 function chordMidis(name){
-  const m=/^([A-G])(♯|♭)?(m7|maj7|m6|m|7|dim|sus4)?$/.exec(name);
+  const m=/^([A-G])(♯|♭)?(m7|maj7|m6|m|7|6|dim|sus4)?$/.exec(name);
   const pc=(LET[m[1]]+(m[2]==='♯'?1:m[2]==='♭'?-1:0)+12)%12;
-  const intervals={m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],m6:[0,3,7,9],dim:[0,3,6],sus4:[0,5,7]}[m[3]]||[0,4,7];
+  const intervals={m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],m6:[0,3,7,9],6:[0,4,7,9],dim:[0,3,6],sus4:[0,5,7]}[m[3]]||[0,4,7];
   // Các bè trên nằm quanh C4–B4, dưới giai điệu; bass ở nốt gốc
   const upper=intervals.map(i=>60+(pc+i)%12).sort((a,b)=>a-b);
   return[45+(((pc-45)%12)+12)%12,...upper];
@@ -115,13 +120,15 @@ function renderSongReady(){
     ${seg('Gõ nhịp','songClick',[[true,'Bật'],[false,'Tắt']])}
     </div>
     <p class="note">Hợp âm vang bằng nhạc cụ trong Cài đặt: ${escapeHtml(INSTR[S.instr].name)}.</p>
-    <button type="button" class="primary" id="songStart">Bắt đầu</button>`;
+    <button type="button" class="primary" id="songStart">Bắt đầu</button>
+    <button type="button" class="secondary" id="songDemo">Nghe mẫu</button>
+    <p class="note">Nghe mẫu phát cả bài kèm hợp âm chuẩn và hiện sẵn đáp án, không tính điểm.</p>`;
   $('#songPad').innerHTML='';
 }
 
-function startSong(){
+function startSong(demo=false){
   ensureCtx();
-  if(ctx.state!=='running'){ctx.resume().then(()=>{if(ctx.state==='running')startSong()}).catch(()=>{});return}
+  if(ctx.state!=='running'){ctx.resume().then(()=>{if(ctx.state==='running')startSong(demo)}).catch(()=>{});return}
   stopSong();
   const {song,bars,pickup,pickLen}=sg;
   const beat=60/S.songBpm,barDur=song.meter*beat;
@@ -136,11 +143,12 @@ function startSong(){
   bars.forEach((bar,b)=>{
     at=start+b*barDur;
     if(S.songClick)for(let i=0;i<song.meter;i++)events.push({at:at+i*beat,click:true,accent:i===0});
+    if(demo)events.push({at,chord:bar.c,dur:barDur});
     bar.notes.forEach(n=>{if(n.midi!=null)events.push({at,midi:n.midi,dur:n.len*beat});at+=n.len*beat});
   });
   events.sort((a,b)=>a.at-b.at);
 
-  Object.assign(sg,{playing:true,done:false,beat,barDur,start,countAt,answers:bars.map(()=>null),closed:0,cursor:-1});
+  Object.assign(sg,{playing:true,done:false,demo,beat,barDur,start,countAt,answers:bars.map(()=>null),closed:0,cursor:-1});
   chordMidis(song.key).forEach(m=>voice(m,S.instr,t0,1.3,.55));
   // Xếp lịch cuốn chiếu để không tạo hàng trăm nguồn âm cùng lúc
   let next=0;
@@ -148,6 +156,7 @@ function startSong(){
     while(next<events.length&&events[next].at<ctx.currentTime+.6){
       const e=events[next++];
       if(e.click)click(e.at,e.accent);
+      else if(e.chord)chordMidis(e.chord).forEach(m=>voice(m,S.instr,e.at,e.dur*.95,.55));
       else voice(e.midi,S.melodyInstr,e.at,Math.max(.12,e.dur*.95),1);
     }
   };
@@ -155,7 +164,11 @@ function startSong(){
   songTimer=setInterval(pump,100);
 
   $('#songBody').innerHTML=`<p class="songnow" id="songNow" aria-live="polite">Lấy giọng ${song.key}…</p>${barsHTML()}`;
-  $('#songPad').innerHTML=`<div class="pad">${song.chords.map(c=>
+  if(demo){
+    document.querySelectorAll('.barcell b').forEach((el,i)=>el.textContent=bars[i].c);
+    $('#songPad').innerHTML=`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button>
+      <button type="button" class="secondary" id="songStop">Dừng</button></div>`;
+  }else $('#songPad').innerHTML=`<div class="pad">${song.chords.map(c=>
     `<button type="button" class="nb" data-chord="${c}">${c}</button>`).join('')}</div>
     <button type="button" class="secondary" id="songStop">Dừng</button>`;
   songRaf=requestAnimationFrame(songTick);
@@ -168,7 +181,7 @@ function songTick(){
   if(!sg?.playing)return;
   const t=heardTime(),{start,barDur,bars,beat,countAt}=sg;
   while(sg.closed<bars.length&&t>start+(sg.closed+1)*barDur+GRACE){
-    if(!sg.answers[sg.closed]){sg.answers[sg.closed]={pick:null,grade:'no'};paintBar(sg.closed)}
+    if(!sg.demo&&!sg.answers[sg.closed]){sg.answers[sg.closed]={pick:null,grade:'no'};paintBar(sg.closed)}
     sg.closed++;
   }
   const cur=t<start?-1:Math.min(bars.length-1,Math.floor((t-start)/barDur));
@@ -182,7 +195,10 @@ function songTick(){
     document.querySelectorAll('.barcell').forEach((el,i)=>el.classList.toggle('now',i===cur));
     document.querySelector('.barcell.now')?.scrollIntoView({block:'nearest'});
   }
-  if(sg.closed>=bars.length){finishSong();return}
+  if(sg.closed>=bars.length){
+    if(sg.demo){stopSong();renderSongReady()}else finishSong();
+    return;
+  }
   songRaf=requestAnimationFrame(songTick);
 }
 
@@ -201,7 +217,7 @@ function tapTarget(t){
 const gradeChord=(bar,pick)=>pick===bar.c?'ok':bar.y.includes(pick)?'alt':'no';
 
 function tapChord(name){
-  if(!sg?.playing)return;
+  if(!sg?.playing||sg.demo)return;
   const t=heardTime(),i=tapTarget(t);
   if(i<0||sg.answers[i])return;
   sg.answers[i]={pick:name,grade:gradeChord(sg.bars[i],name)};
@@ -262,7 +278,8 @@ $('#song').addEventListener('click',e=>{
   if(chord&&e.detail===0){tapChord(chord.dataset.chord);return}   // bàn phím
   const cell=e.target.closest('[data-bar]');
   if(cell)return replayBar(+cell.dataset.bar);
-  if(e.target.closest('#songStart')||e.target.closest('#songAgain'))return startSong();
+  if(e.target.closest('#songStart')||e.target.closest('#songAgain')||e.target.closest('#songPlay'))return startSong();
+  if(e.target.closest('#songDemo'))return startSong(true);
   if(e.target.closest('#songStop')){stopSong();renderSongReady()}
   if(e.target.closest('#songList')||e.target.closest('#songBack'))leaveSong();
 });

@@ -1723,3 +1723,4 @@ h1 {
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pad .nb{min-height:56px;touch-action:manipulation;user-select:none;transition:none}
 #songStop{padding:8px}
+#songDemo{width:100%;margin-top:8px}
