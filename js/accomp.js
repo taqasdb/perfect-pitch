@@ -163,11 +163,8 @@ const PICK_MODES=[['listen','Nghe rồi chọn'],['beat','Đón nhịp']];
 const BEAT_STYLES=[['harm','Cùng lúc'],['arp','Rải'],['mute','Tắt']];
 const modeText=()=>sg.mode==='beat'
   ?`Đón nhịp (${BEAT_STYLES.find(x=>x[0]===sg.style)[1].toLowerCase()})`:'Nghe rồi chọn';
-// Thời điểm và độ dài của ô b, tính cả lần đổi tốc độ đang chờ
-function barTime(b){
-  const c=sg.change;
-  return c&&b>=c.bar?{at:c.at+(b-c.bar)*c.barDur,dur:c.barDur}:{at:sg.start+b*sg.barDur,dur:sg.barDur};
-}
+// Thời điểm và độ dài của ô b
+const barTime=b=>({at:sg.start+b*sg.barDur,dur:sg.barDur});
 function markKey(name){
   document.querySelectorAll('.pad .nb').forEach(k=>k.classList.toggle('picked',k.dataset.chord===name));
 }
@@ -192,7 +189,8 @@ function lockBar(){
 // Giao diện đang phát: khối gọn ở giữa màn hình, nút Dừng trên đầu trang
 function setPlaying(on){
   $('#song').classList.toggle('playing',on);
-  $('#songStop').hidden=!on;
+  for(const id of['#songPause','#songStop','#songSet'])$(id).hidden=!on;
+  if(!on)closeSongSheet();
   $('#songStop').setAttribute('aria-label','Dừng');$('#songBack').setAttribute('aria-label','Danh sách');
 }
 
@@ -281,15 +279,8 @@ function padHTML(song){
 }
 
 /* ---------- Thanh điều khiển khi đang phát, thế bấm ---------- */
-function toolbarHTML(){
-  return `<div class="playbar">
-    <button type="button" class="ghost" data-act="pause">${sg.paused==null?'Tạm dừng':'Tiếp tục'}</button>
-    <button type="button" class="ghost" data-act="slower" aria-label="Giảm 5 BPM">−</button>
-    <b id="liveBpm">♩ = ${S.songBpm} BPM</b>
-    <button type="button" class="ghost" data-act="faster" aria-label="Tăng 5 BPM">+</button>
-    <button type="button" class="ghost" data-act="click">Gõ nhịp: ${S.songClick?'Bật':'Tắt'}</button>
-    <button type="button" class="ghost" data-act="hand">Thế bấm: ${HANDS[S.hand]||'Tắt'}</button>
-  </div><div class="chordzone">
+function zoneHTML(){
+  return `<div class="chordzone${S.hand?'':' nohand'}">
     <div class="queue" aria-live="polite"><small>${sg.mode==='beat'?'Hợp âm chờ':'Hợp âm đang chọn'}</small><b id="queued">–</b></div>
     <div id="hands"></div>
   </div>`;
@@ -318,40 +309,61 @@ function showHands(){
       ||`<p class="note">${S.hand?'Chưa chọn hợp âm':'Thế bấm đang tắt'}</p>`;
   }
 }
-function renderBar(){
-  const old=document.querySelector('.playbar');
-  if(!old)return;
-  const t=document.createElement('div');t.innerHTML=toolbarHTML();
-  old.replaceWith(t.firstElementChild);
+const infoText=()=>`Giọng ${sg.song.key} · nhịp ${timeSig(sg.song)} · ♩=${S.songBpm} · ${sg.bars.length} ô nhịp`;
+// Nút trên đầu trang theo trạng thái đang phát / tạm dừng
+function syncHead(){
+  const paused=sg.paused!=null,b=$('#songPause');
+  b.textContent=(paused?'▶':'⏸')+'\uFE0E';
+  b.setAttribute('aria-label',paused?'Tiếp tục':'Tạm dừng');
+}
+const togglePause=()=>sg.paused==null?pauseSong():startSong(sg.demo,sg.paused);
+
+/* ---------- Bảng Cài đặt trong bài ---------- */
+function renderSongSheet(){
+  const seg=(label,key,list)=>`<h3 class="qh">${label}</h3><div class="seg wrap">${list.map(([v,text])=>
+    `<button type="button" data-opt="${key}" data-v="${v}" class="${String(S[key])===String(v)?'act':''}">${text}</button>`).join('')}</div>`;
+  $('#songSheet').innerHTML=`<div class="sheetbox" role="dialog" aria-label="Cài đặt">
+    <div class="sheethead"><b>Cài đặt</b><button type="button" class="ghost" data-sheet="close">Đóng</button></div>
+    <h3 class="qh">Tốc độ (♩)</h3>
+    <div class="durrow bpmrow">
+      <button type="button" data-live-step="-1" aria-label="Giảm 1 BPM">−</button>
+      <div class="durbox"><input id="liveBpm" class="durinput" type="number" inputmode="numeric" min="${MIN_BPM}" max="${MAX_BPM}" step="1" value="${S.songBpm}" aria-label="Nhập tốc độ BPM"><span>BPM</span></div>
+      <button type="button" data-live-step="1" aria-label="Tăng 1 BPM">+</button>
+    </div>
+    ${seg('','songBpm',SONG_BPMS.map((b,i)=>[b,`${['Chậm','Vừa','Nhanh'][i]} ${b}`])).replace('<h3 class="qh"></h3>','')}
+    ${seg('Gõ nhịp','songClick',[[true,'Bật'],[false,'Tắt']])}
+    ${seg('Thế bấm','hand',Object.entries(HANDS))}
+    ${sg.mode==='beat'&&!sg.demo?seg('Kiểu phát hợp âm','beatStyle',BEAT_STYLES):''}
+    <p class="note">Bài đang tạm dừng. Đóng bảng rồi bấm ▶ để chơi tiếp.</p>
+  </div>`;
+}
+function openSongSheet(){
+  if(sg.playing)pauseSong();
+  renderSongSheet();$('#songSheet').hidden=false;
+}
+function closeSongSheet(){$('#songSheet').hidden=true}
+// Đổi tuỳ chọn khi đang tạm dừng: áp dụng lúc chơi tiếp
+function setLive(key,v){
+  if(key==='songBpm')S.songBpm=clampBpm(v);
+  else S[key]=key==='songClick'?v==='true':v;
+  if(key==='beatStyle')sg.style=S.beatStyle;
+  saveState();
+  $('#songInfo').textContent=infoText();
+  document.querySelector('.chordzone')?.classList.toggle('nohand',!S.hand);
+  showHands();
 }
 function pauseSong(){
   if(!sg?.playing)return;
   const at=Math.max(sg.from,sg.cursor);
   stopSong();setPlaying(true);
-  sg.paused=at;renderBar();showHands();
+  sg.paused=at;syncHead();showHands();
   $('#songNow').textContent=`Đã tạm dừng ở ô ${at+1}`;
 }
-// Đổi tốc độ: có hiệu lực từ ô kế tiếp chưa được xếp lịch
-function changeBpm(d){
-  S.songBpm=clampBpm(S.songBpm+d);saveState();
-  if(sg.playing){
-    const m=sg.song.meter;
-    if(!sg.change){
-      let bar=Math.max(sg.from,sg.cursor+1);
-      while(sg.start+bar*sg.barDur<ctx.currentTime+.7)bar++;
-      sg.change={bar,at:sg.start+bar*sg.barDur};
-    }
-    sg.change.beat=60/S.songBpm;sg.change.barDur=m*sg.change.beat;
-  }
-  sg.minBpm=Math.min(sg.minBpm,S.songBpm);
-  renderBar();
-}
-
 function renderSongReady(){
   const {song}=sg;
   sg.done=false;
   $('#songTitle').textContent=song.title;
-  $('#songInfo').textContent=`Giọng ${song.key} · nhịp ${timeSig(song)}${timeSig(song)==='6/8'?' · BPM tính theo ♩':''} · ${sg.bars.length} ô nhịp`;
+  $('#songInfo').textContent=infoText();
   const seg=(label,set,list)=>`<h3 class="qh">${label}</h3><div class="seg wrap" data-songset="${set}">${list.map(([v,text])=>
     `<button type="button" data-v="${v}" class="${String(S[set])===String(v)?'act':''}">${text}</button>`).join('')}</div>`;
   $('#songBody').innerHTML=`<div class="card">
@@ -409,7 +421,7 @@ function startSong(demo=false,from=0){
 
   // Chế độ chốt lúc bắt đầu bài, giữ nguyên khi vào lại
   if(!resume){sg.mode=S.songPick;sg.style=S.beatStyle}
-  Object.assign(sg,{playing:true,done:false,demo,from,paused:null,queued:null,lockNext:from,change:null,minBpm:Math.min(oldMin,S.songBpm),
+  Object.assign(sg,{playing:true,done:false,demo,from,paused:null,queued:null,lockNext:from,minBpm:Math.min(oldMin,S.songBpm),
     beat,barDur,start,countAt,lastPick:null,pickedBar:null,cursor:-1,closed:from,
     answers:bars.map((_,i)=>old&&i<from?old[i]:null)});
   if(!resume)chordMidis(song.key).forEach(x=>voice(x,S.instr,t0,1.3,.55));
@@ -417,9 +429,8 @@ function startSong(demo=false,from=0){
   let next=0;
   const pump=()=>{
     while(next<events.length){
-      const e=events[next],c=sg.change&&e.p>=sg.change.bar*m?sg.change:null;
-      const len=c?c.beat:sg.beat;
-      const at=c?c.at+(e.p-c.bar*m)*len:sg.start+e.p*len;
+      const e=events[next],len=sg.beat;
+      const at=sg.start+e.p*len;
       if(at>=ctx.currentTime+.6)break;
       next++;
       if(e.click){if(e.count||S.songClick)click(at,e.accent,timeSig(song)==='6/8')}
@@ -433,10 +444,11 @@ function startSong(demo=false,from=0){
 
   $('#songBody').innerHTML=`<p class="songnow" id="songNow" aria-live="polite">${resume?'Vào lại…':`Lấy giọng ${song.key}…`}</p>${barsHTML()}`;
   document.querySelector('.track').classList.add('strip');
-  setPlaying(true);
+  setPlaying(true);syncHead();closeSongSheet();
+  $('#songInfo').textContent=infoText();
   if(demo)document.querySelectorAll('.barcell').forEach((el,i)=>fillBeats(el,bars[i]));
   else sg.answers.forEach((a,i)=>{if(a)paintBar(i)});
-  $('#songPad').innerHTML=toolbarHTML()+(demo?`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button></div>`:padHTML(song));
+  $('#songPad').innerHTML=zoneHTML()+(demo?`<div class="actions"><button type="button" class="primary" id="songPlay">Bắt đầu chơi</button></div>`:padHTML(song));
   showHands();
   songRaf=requestAnimationFrame(songTick);
 }
@@ -447,8 +459,6 @@ const heardTime=()=>ctx.currentTime-(ctx.outputLatency||0);
 function songTick(){
   if(!sg?.playing)return;
   const t=heardTime();
-  const c=sg.change;
-  if(c&&t>=c.at){Object.assign(sg,{start:c.at-c.bar*c.barDur,barDur:c.barDur,beat:c.beat,change:null})}
   const {start,barDur,bars,beat,countAt,from}=sg,lead=start+from*barDur;
   while(sg.closed<bars.length&&t>start+(sg.closed+1)*barDur+GRACE){
     if(!sg.demo&&sg.mode!=='beat'&&!sg.answers[sg.closed]){sg.answers[sg.closed]={pick:null,grade:'no'};paintBar(sg.closed)}
@@ -574,14 +584,14 @@ $('#song').addEventListener('click',e=>{
     saveState();renderSongReady();
     return;
   }
-  const act=e.target.closest('[data-act]')?.dataset.act;
-  if(act){
-    if(act==='pause')return sg.paused==null?pauseSong():startSong(sg.demo,sg.paused);
-    if(act==='slower'||act==='faster')return changeBpm(act==='faster'?5:-5);
-    if(act==='click')S.songClick=!S.songClick;
-    if(act==='hand'){const k=Object.keys(HANDS);S.hand=k[(k.indexOf(S.hand)+1)%k.length]}
-    saveState();renderBar();showHands();return;
-  }
+  if(e.target.closest('#songPause'))return togglePause();
+  if(e.target.closest('#songSet'))return openSongSheet();
+  // Đóng bảng: nút Đóng hoặc chạm ra ngoài
+  if(e.target.id==='songSheet'||e.target.closest('[data-sheet="close"]'))return closeSongSheet();
+  const opt=e.target.closest('[data-opt]');
+  if(opt){setLive(opt.dataset.opt,opt.dataset.v);return renderSongSheet()}
+  const live=e.target.closest('[data-live-step]');
+  if(live){setLive('songBpm',S.songBpm+ +live.dataset.liveStep);$('#liveBpm').value=S.songBpm;return renderSongSheet()}
   const step=e.target.closest('[data-bpm-step]');
   if(step)return setBpm(S.songBpm+ +step.dataset.bpmStep);
   const chord=e.target.closest('[data-chord]');
@@ -595,11 +605,16 @@ $('#song').addEventListener('click',e=>{
 });
 // Gõ số: nhận ngay khi nằm trong giới hạn, rời ô thì tự đưa về giới hạn
 $('#song').addEventListener('input',e=>{
+  // Ô BPM trong Cài đặt: nhận ngay khi số nằm trong giới hạn
+  const n=Number(e.target.value);
+  if(e.target.id==='liveBpm'&&Number.isInteger(n)&&n>=MIN_BPM&&n<=MAX_BPM)return setLive('songBpm',n);
   if(e.target.id!=='bpmInput')return;
   const v=Number(e.target.value);
   if(Number.isInteger(v)&&v>=MIN_BPM&&v<=MAX_BPM){S.songBpm=v;saveState();syncBpm()}
 });
 $('#song').addEventListener('change',e=>{
+  // Rời ô: đưa về giới hạn
+  if(e.target.id==='liveBpm'){setLive('songBpm',e.target.value||S.songBpm);return renderSongSheet()}
   if(e.target.id==='bpmInput')setBpm(e.target.value||S.songBpm);
 });
 // Chấm ngay khi ngón tay chạm xuống, không đợi nhấc lên
@@ -608,6 +623,11 @@ $('#song').addEventListener('pointerdown',e=>{
   if(chord){ensureCtx();tapChord(chord.dataset.chord)}
 });
 document.addEventListener('keydown',e=>{
+  if(sg&&!$('#song').hidden&&!$('#songPause').hidden){
+    if(!$('#songSheet').hidden){if(e.key==='Escape')closeSongSheet();return}
+    // Space: tạm dừng / chơi tiếp
+    if(e.code==='Space'&&!e.repeat){e.preventDefault();togglePause();return}
+  }
   if(!sg?.playing||!$('#sheet').hidden||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   // Mỗi hàng phím ứng với một hàng hợp âm: số · QWE · ASD
   const key=e.code.replace(/^(Digit|Numpad|Key)/,'');

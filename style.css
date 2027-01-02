@@ -1952,3 +1952,54 @@ body:has(#song.playing:not([hidden])){background:var(--bg1)}
   .playing .queue b{font-size:20px}
   .playing #hands .hand svg{height:50px}
 }
+
+/* Bảng dưới cùng luôn nằm trên ô nhịp; nhãn hợp âm chỉ xếp lớp bên trong ô */
+.beats{isolation:isolate}
+#songPad{z-index:5}
+/* Màn ngang thấp: hai nút sau khi chấm nằm cùng hàng để còn chỗ xem kết quả */
+@media (orientation:landscape) and (max-height:520px){
+  #song:not(.playing) #songPad .actions{display:flex;flex-direction:row;gap:8px}
+  #song:not(.playing) #songPad .actions button{flex:1;margin:0;padding-top:10px;padding-bottom:10px}
+}
+
+/* ---------- Nút trên đầu trang và bảng Cài đặt ---------- */
+.icobtn,#song.playing .stopbtn{flex:none;width:44px;height:44px;padding:0;margin:0 8px 0 0;border-radius:14px;font-family:inherit;line-height:1;cursor:pointer}
+.icobtn{border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:20px}
+.icobtn[hidden]{display:none}
+#songPause{margin-left:auto}
+#song.playing .stopbtn{font-size:0}
+#song.playing .stopbtn::before{content:'■';font-size:16px}
+#song.playing #songBack{margin-left:8px}
+#songSheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,6,28,.5)}
+#songSheet[hidden]{display:none}
+.sheetbox{width:100%;max-width:520px;max-height:90dvh;overflow:auto;padding:14px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--bg1);color:var(--ink);text-align:center}
+.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.sheetbox .bpmrow{margin:0 auto 8px}
+.sheetbox .seg{justify-content:center}
+.chordzone.nohand{grid-template-columns:1fr}
+.chordzone.nohand #hands{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  .icobtn,#song.playing .stopbtn{width:38px;height:38px}
+  .sheetbox{max-width:640px;max-height:100dvh}
+  .playing #songPad .chordzone{width:min(420px,100%);margin:0 auto}
+}
+/* Điện thoại dọc màn thấp: thu gọn để thấy đủ bảng hợp âm */
+@media (orientation:portrait) and (max-height:700px){
+  #song.playing{gap:4px;padding-top:8px}
+  .playing .track.strip .barcell{min-height:80px}
+  .playing .track.strip .beats s{height:30px}
+  .playing .queue,.playing #hands{min-height:88px}
+  .playing .queue b{font-size:30px}
+  .playing #hands .hand svg{height:64px}
+  .playing .chordzone{margin:2px auto}
+  .playing #songPad .pad{gap:6px}
+  .playing #songPad .pad .nb{min-height:40px}
+  .playing #songPad .pad .degree .nb:not(:first-child){min-height:30px}
+}
+/* Điện thoại dọc: tên bài một hàng riêng, các nút ở hàng dưới */
+@media (max-width:499px){
+  .playing .qhead{flex-wrap:wrap;row-gap:6px;justify-content:flex-start}
+  .playing .qhead .qtitle{flex:0 0 100%;text-align:center}
+  .playing #songPause{margin-left:0}
+  .playing #songBack{margin-left:auto}
+}
